@@ -1,0 +1,2371 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TOEIC単語集" />
+  <meta name="theme-color" content="#0F172A" />
+  <title>TOEIC単語集</title>
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="180x180" href="" />
+  <link id="favicon-link" rel="icon" type="image/png" sizes="180x180" href="" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- クライアントサイドOCR用 Tesseract.js -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'media',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"Hiragino Sans"', '"Hiragino Kaku Gothic ProN"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    html, body {
+      overflow-x: hidden;
+      overscroll-behavior-y: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
+    }
+    .jp-wrap {
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .pb-safe {
+      padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.97); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+    .animate-shake {
+      animation: shake 0.25s ease-in-out;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+    .speaking-active {
+      animation: pulseRing 0.4s ease-in-out;
+    }
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased min-h-screen flex justify-center">
+
+  <!-- スマホ最適化メインコンテナ -->
+  <div id="app" class="w-full max-w-[480px] min-h-screen bg-white dark:bg-slate-900 shadow-xl flex flex-col relative overflow-x-hidden">
+
+    <!-- 共通ヘッダー（アイコンなし・タイトル1行固定） -->
+    <header class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 sticky top-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md z-30">
+      <div class="shrink-0">
+        <h1 class="text-lg font-extrabold tracking-tight leading-tight whitespace-nowrap text-slate-900 dark:text-white">
+          TOEIC単語集
+        </h1>
+        <span class="block text-[10px] font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap mt-0.5">
+          ● 自動保存オン
+        </span>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- US / UK 発音アクセント切替バッジ -->
+        <button type="button" id="header-accent-btn" title="発音アクセント切替（USアメリカ / UKイギリス）"
+          class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 text-slate-700 dark:text-slate-200 text-xs font-extrabold transition-all flex items-center gap-1 whitespace-nowrap">
+          <span id="header-accent-flag">🇺🇸</span>
+          <span id="header-accent-label">US</span>
+        </button>
+
+        <button type="button" id="open-add-modal-btn"
+          class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-xs font-extrabold shadow-xs flex items-center gap-1 transition-all whitespace-nowrap">
+          <span>📷 単語追加</span>
+        </button>
+
+        <button type="button" id="open-data-modal-btn" title="設定・バックアップ"
+          class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition-all shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- タブ①: テスト（ホーム・パート選択画面）       -->
+    <!-- ========================================== -->
+    <main id="screen-home" class="flex-1 px-4 pt-4 pb-28 flex flex-col gap-4 animate-pop">
+      <!-- サマリー＆苦手復習バナー -->
+      <div class="p-4 rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900 dark:from-slate-800 dark:to-slate-950 text-white shadow-md border border-slate-700/60">
+        <div class="flex items-center justify-between text-xs text-slate-300 mb-2">
+          <span class="font-bold whitespace-nowrap">全体の登録単語数</span>
+          <span id="total-stats-badge" class="font-extrabold text-amber-400 whitespace-nowrap">20語 登録済</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 mb-3">
+          <div class="p-2.5 rounded-xl bg-white/10">
+            <div class="text-[11px] text-slate-300 whitespace-nowrap">習得済み</div>
+            <div class="text-lg font-extrabold text-emerald-400 whitespace-nowrap">
+              <span id="total-mastered-count">0</span><span class="text-xs font-normal text-slate-300 ml-0.5">語</span>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-white/10">
+            <div class="text-[11px] text-slate-300 whitespace-nowrap">要復習（ミス記憶）</div>
+            <div class="text-lg font-extrabold text-rose-400 whitespace-nowrap">
+              <span id="total-mistake-count">0</span><span class="text-xs font-normal text-slate-300 ml-0.5">語</span>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" id="start-all-mistakes-btn"
+          class="w-full py-3 px-4 rounded-xl bg-rose-500 hover:bg-rose-600 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none text-white font-extrabold text-xs shadow-sm transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
+          <span>🔥 記憶した苦手単語をすべて復習 (<span id="all-mistakes-btn-count">0</span>語)</span>
+        </button>
+      </div>
+
+      <!-- 発音設定バー（ON/OFF幅を60pxで完全固定） -->
+      <div class="px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-base shrink-0">🔊</span>
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-slate-800 dark:text-slate-200 whitespace-nowrap">自動発音読み上げ</div>
+            <div class="text-[10px] text-slate-500 dark:text-slate-400 jp-wrap leading-tight mt-0.5">問題表示時にネイティブ音声を再生</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div class="inline-flex rounded-xl bg-slate-200/80 dark:bg-slate-700 p-0.5 text-[11px] font-extrabold shrink-0">
+            <button type="button" id="accent-us-btn"
+              class="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs transition-all whitespace-nowrap">
+              🇺🇸 US
+            </button>
+            <button type="button" id="accent-uk-btn"
+              class="px-2 py-1 rounded-lg text-slate-500 dark:text-slate-300 transition-all whitespace-nowrap">
+              🇬🇧 UK
+            </button>
+          </div>
+
+          <button type="button" id="auto-speak-toggle-btn" aria-pressed="true"
+            class="w-[60px] py-1.5 rounded-xl bg-emerald-500 text-white text-[11px] font-extrabold text-center shadow-2xs active:scale-95 transition-colors shrink-0 whitespace-nowrap">
+            ON
+          </button>
+        </div>
+      </div>
+
+      <!-- パート選択セクション（2列×5行: Part 1〜Part 10） -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <label class="text-xs font-extrabold text-slate-600 dark:text-slate-300 tracking-tight whitespace-nowrap">
+            1. パートを選ぶ
+          </label>
+          <button type="button" id="jump-search-part-btn" class="text-xs font-extrabold text-amber-600 dark:text-amber-400 hover:underline whitespace-nowrap">
+            検索・編集 →
+          </button>
+        </div>
+
+        <div id="part-grid" class="grid grid-cols-2 gap-2.5 max-h-[210px] overflow-y-auto pr-0.5">
+          <!-- JSでPart 1〜Part 10を動的生成 -->
+        </div>
+      </div>
+
+      <!-- 選択中パートの出題モード -->
+      <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span id="selected-part-title" class="text-sm font-extrabold text-slate-900 dark:text-white whitespace-nowrap">Part 1 (001〜100)</span>
+            <span id="selected-part-count" class="text-xs font-extrabold text-amber-600 dark:text-amber-400 whitespace-nowrap">登録 20語</span>
+          </div>
+          <button type="button" id="order-toggle-btn"
+            class="text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0 active:scale-95 transition-all">
+            🔀 シャッフル出題
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 gap-2.5">
+          <button type="button" id="start-part-all-btn"
+            class="w-full py-3.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-[0.98] disabled:opacity-40 text-white font-extrabold text-sm shadow-md shadow-amber-500/20 transition-all flex items-center justify-between gap-2">
+            <div class="text-left min-w-0">
+              <div class="text-[13px] sm:text-sm font-extrabold whitespace-nowrap">📘 パート全問テスト（最大100問）</div>
+              <div class="text-[11px] font-medium text-amber-100 jp-wrap mt-0.5">このパートの登録単語をすべて出題</div>
+            </div>
+            <span id="btn-part-all-badge" class="text-xs font-extrabold bg-white/20 px-2.5 py-1 rounded-lg whitespace-nowrap shrink-0">20問</span>
+          </button>
+
+          <button type="button" id="start-part-random20-btn"
+            class="w-full py-3.5 px-4 rounded-xl bg-white dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-slate-700 active:scale-[0.98] disabled:opacity-40 border-2 border-amber-500 text-slate-900 dark:text-white font-extrabold text-sm transition-all flex items-center justify-between gap-2">
+            <div class="text-left min-w-0">
+              <div class="text-[13px] sm:text-sm font-extrabold text-amber-700 dark:text-amber-400 whitespace-nowrap">🎲 ランダム20問テスト</div>
+              <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 jp-wrap mt-0.5">パート内からランダムに20語ピックアップ</div>
+            </div>
+            <span id="btn-part-20-badge" class="text-xs font-extrabold bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400 px-2.5 py-1 rounded-lg whitespace-nowrap shrink-0">20問</span>
+          </button>
+
+          <button type="button" id="start-part-mistakes-btn"
+            class="hidden w-full py-3 px-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 active:scale-[0.98] border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 font-extrabold text-xs transition-all flex items-center justify-between gap-2">
+            <span class="whitespace-nowrap">🔥 このパートの苦手だけ復習する</span>
+            <span id="btn-part-mistake-badge" class="px-2.5 py-0.5 rounded-md bg-rose-500 text-white whitespace-nowrap shrink-0">0語</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- タブ②: 全単語 検索・編集・削除画面          -->
+    <!-- ========================================== -->
+    <section id="screen-search" class="hidden flex-1 px-4 pt-4 pb-28 flex flex-col gap-3 animate-pop">
+      <div class="relative">
+        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+        <input type="text" id="search-input"
+          placeholder="英単語・日本語訳・番号（例: 006）で検索..."
+          class="w-full pl-10 pr-10 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        <button type="button" id="clear-search-btn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-300 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <select id="search-part-filter"
+            class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-extrabold text-slate-700 dark:text-slate-200 focus:outline-none whitespace-nowrap">
+            <option value="all">全パート表示</option>
+          </select>
+
+          <button type="button" id="search-mistake-only-btn" aria-pressed="false"
+            class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-extrabold text-slate-600 dark:text-slate-300 transition-all whitespace-nowrap shrink-0">
+            🔥 要復習のみ
+          </button>
+        </div>
+
+        <span id="search-result-count" class="text-xs font-extrabold text-slate-500 dark:text-slate-400 shrink-0 whitespace-nowrap">
+          20件
+        </span>
+      </div>
+
+      <div id="search-results-list" class="flex-1 space-y-2 overflow-y-auto pr-0.5">
+        <!-- JSでカード生成 -->
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- タブ③: 学習統計 ＆ 苦手ワーストランキング    -->
+    <!-- ========================================== -->
+    <section id="screen-stats" class="hidden flex-1 px-4 pt-4 pb-28 flex flex-col gap-4 animate-pop">
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-800">
+          <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">総登録単語数</div>
+          <div class="text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5 whitespace-nowrap">
+            <span id="stat-total-words">0</span><span class="text-xs font-bold text-slate-400 ml-1">語</span>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50">
+          <div class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">習得済み単語</div>
+          <div class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5 whitespace-nowrap">
+            <span id="stat-mastered-words">0</span><span class="text-xs font-bold opacity-75 ml-1">語</span>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-800">
+          <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">累計回答数</div>
+          <div class="text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5 whitespace-nowrap">
+            <span id="stat-total-attempts">0</span><span class="text-xs font-bold text-slate-400 ml-1">問</span>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50">
+          <div class="text-[11px] font-bold text-amber-700 dark:text-amber-400 whitespace-nowrap">全体正答率</div>
+          <div class="text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-0.5 whitespace-nowrap">
+            <span id="stat-accuracy-rate">-</span><span class="text-xs font-bold opacity-75 ml-0.5">%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-xs font-extrabold text-slate-700 dark:text-slate-200 whitespace-nowrap">📈 パート別の習得進捗</h3>
+          <span id="stat-overall-mastery-pct" class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">0% 完了</span>
+        </div>
+        <div id="stat-part-bars" class="space-y-2.5 max-h-[180px] overflow-y-auto pr-1">
+          <!-- JSでPart 1〜10生成 -->
+        </div>
+      </div>
+
+      <div class="space-y-2.5">
+        <div>
+          <h3 class="text-sm font-extrabold text-rose-600 dark:text-rose-400 whitespace-nowrap">🔥 よく間違える単語 ワーストTOP 20</h3>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 jp-wrap mt-0.5">累計間違い回数が多い順に自動集計</p>
+        </div>
+
+        <button type="button" id="start-worst-ranking-btn"
+          class="w-full py-3.5 px-4 rounded-2xl bg-rose-500 hover:bg-rose-600 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none text-white font-extrabold text-xs shadow-md shadow-rose-500/20 transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
+          <span>⚡ 苦手TOP単語で特訓テスト開始 (<span id="worst-ranking-count">0</span>語)</span>
+        </button>
+
+        <div id="worst-ranking-list" class="space-y-2">
+          <!-- JSでワーストランキング生成 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- クイズ出題画面（英→日 4択・制限時間なし）    -->
+    <!-- ========================================== -->
+    <section id="screen-quiz" class="hidden flex-1 px-4 py-4 flex flex-col justify-between gap-4">
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between text-xs font-bold gap-2">
+          <button type="button" id="quit-quiz-btn" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 py-1 px-2 -ml-2 rounded-lg whitespace-nowrap shrink-0">
+            ✕ 終了
+          </button>
+          <span id="quiz-mode-badge" class="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 whitespace-nowrap truncate">
+            Part 1 全問
+          </span>
+          <span id="quiz-progress-text" class="text-slate-700 dark:text-slate-200 font-extrabold text-sm whitespace-nowrap shrink-0">
+            1 / 20
+          </span>
+        </div>
+
+        <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="quiz-progress-bar" class="h-full bg-amber-500 transition-all duration-300 rounded-full" style="width: 5%;"></div>
+        </div>
+      </div>
+
+      <!-- 問題カード -->
+      <div id="question-card" class="my-auto py-6 px-5 rounded-3xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 text-center shadow-xs relative">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-1.5">
+            <span id="question-number-badge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300 whitespace-nowrap">
+              No. 001
+            </span>
+            <span id="question-mistake-tag" class="hidden text-xs font-extrabold px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 whitespace-nowrap">
+              🔥 要復習
+            </span>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="quiz-accent-btn"
+              class="text-[11px] font-extrabold px-2 py-1 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 active:scale-95 transition-all whitespace-nowrap">
+              🇺🇸 US
+            </button>
+            <button type="button" id="quiz-auto-speak-btn"
+              class="w-[74px] text-[11px] font-extrabold py-1 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-center active:scale-95 transition-all whitespace-nowrap">
+              自動🔊ON
+            </button>
+          </div>
+        </div>
+
+        <h2 id="question-prompt" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white break-words leading-tight">
+          reimburse
+        </h2>
+
+        <div class="mt-4 flex items-center justify-center gap-2.5">
+          <button type="button" id="speak-normal-btn"
+            class="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-extrabold text-sm shadow-sm shadow-amber-500/20 transition-all flex items-center gap-1.5 whitespace-nowrap">
+            <span>🔊</span>
+            <span>発音</span>
+          </button>
+          <button type="button" id="speak-slow-btn"
+            class="px-3.5 py-2.5 rounded-2xl bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 active:scale-95 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs transition-all flex items-center gap-1 whitespace-nowrap">
+            <span>🐢</span>
+            <span>ゆっくり</span>
+          </button>
+        </div>
+
+        <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-3 jp-wrap">
+          正しい日本語の意味を選択してください
+        </p>
+      </div>
+
+      <!-- 解説・結果フィードバックボックス -->
+      <div id="feedback-box" class="hidden p-3.5 rounded-2xl border text-sm animate-pop">
+        <div class="flex items-center justify-between gap-2">
+          <span id="feedback-status" class="font-extrabold text-sm whitespace-nowrap"></span>
+          <span id="feedback-mistake-note" class="text-[11px] font-bold whitespace-nowrap"></span>
+        </div>
+        <div id="feedback-word-pair" class="text-xs font-bold mt-1 opacity-90 jp-wrap"></div>
+      </div>
+
+      <!-- 4択ボタンリスト -->
+      <div id="options-container" class="space-y-2.5"></div>
+
+      <!-- 下部アクション -->
+      <div class="pt-1 pb-2">
+        <button type="button" id="skip-btn"
+          class="w-full py-3.5 rounded-2xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-sm transition-all whitespace-nowrap">
+          わからない（苦手リストに入れて次へ）
+        </button>
+        <button type="button" id="next-btn"
+          class="hidden w-full py-4 rounded-2xl bg-slate-900 dark:bg-amber-500 text-white font-extrabold text-base shadow-md transition-all active:scale-[0.98] whitespace-nowrap">
+          次の問題へ →
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 結果＆苦手復習画面                           -->
+    <!-- ========================================== -->
+    <section id="screen-result" class="hidden flex-1 px-4 py-5 flex flex-col justify-between gap-5 animate-pop">
+      <div class="space-y-4">
+        <div class="p-5 rounded-3xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 text-center">
+          <span id="result-badge" class="inline-block text-xs font-extrabold px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400 mb-2 whitespace-nowrap">
+            テスト完了
+          </span>
+          <div class="flex items-baseline justify-center gap-1.5 my-1 whitespace-nowrap">
+            <span id="result-score" class="text-5xl font-extrabold text-slate-900 dark:text-white">16</span>
+            <span class="text-xl font-bold text-slate-400">/ <span id="result-total">20</span></span>
+          </div>
+          <p id="result-percentage" class="text-sm font-bold text-amber-600 dark:text-amber-400 whitespace-nowrap">
+            正答率 80%
+          </p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 jp-wrap">
+            間違えた単語は「要復習リスト」＆「ワーストランキング」に記録されました。
+          </p>
+        </div>
+
+        <div id="missed-section" class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-extrabold text-rose-600 dark:text-rose-400 whitespace-nowrap">
+              今回ミスした単語 (<span id="missed-count">0</span>語)
+            </h3>
+            <span class="text-[11px] text-slate-400 whitespace-nowrap">復習で正解すると解除</span>
+          </div>
+          <div id="missed-list" class="space-y-2 max-h-[240px] overflow-y-auto pr-1"></div>
+        </div>
+
+        <div id="perfect-section" class="hidden p-5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 text-center">
+          <div class="text-2xl mb-1">🎉</div>
+          <div class="text-sm font-extrabold text-emerald-800 dark:text-emerald-300 whitespace-nowrap">全問正解！素晴らしい！</div>
+          <p class="text-xs text-emerald-600 dark:text-emerald-400 mt-1 jp-wrap">この調子で次のパートも制覇しましょう。</p>
+        </div>
+      </div>
+
+      <div class="space-y-2.5 pt-2">
+        <button type="button" id="review-session-missed-btn"
+          class="w-full py-4 px-5 rounded-2xl bg-rose-500 hover:bg-rose-600 active:scale-[0.98] text-white font-extrabold text-sm shadow-lg shadow-rose-500/25 transition-all flex items-center justify-center gap-2 whitespace-nowrap">
+          <span>🔥 今回間違えた単語だけ今すぐやり直す</span>
+        </button>
+
+        <button type="button" id="back-home-btn"
+          class="w-full py-3.5 px-5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm transition-all active:scale-[0.98] whitespace-nowrap">
+          ホームに戻る
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 下部固定ナビゲーションバー（3タブ・セーフエリア対応） -->
+    <!-- ========================================== -->
+    <nav id="bottom-nav" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-3 pt-1.5 pb-safe grid grid-cols-3 gap-1 z-30">
+      <button type="button" id="nav-tab-home"
+        class="py-2 rounded-2xl flex flex-col items-center justify-center gap-0.5 text-amber-600 dark:text-amber-400 bg-amber-50/80 dark:bg-amber-950/40 font-extrabold transition-all whitespace-nowrap">
+        <span class="text-lg leading-none">📝</span>
+        <span class="text-[11px]">テスト</span>
+      </button>
+
+      <button type="button" id="nav-tab-search"
+        class="py-2 rounded-2xl flex flex-col items-center justify-center gap-0.5 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold transition-all whitespace-nowrap">
+        <span class="text-lg leading-none">🔍</span>
+        <span class="text-[11px]">単語検索</span>
+      </button>
+
+      <button type="button" id="nav-tab-stats"
+        class="py-2 rounded-2xl flex flex-col items-center justify-center gap-0.5 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold transition-all whitespace-nowrap">
+        <span class="text-lg leading-none">📊</span>
+        <span class="text-[11px]">学習統計</span>
+      </button>
+    </nav>
+
+    <!-- ========================================== -->
+    <!-- モーダルA: カメラOCR＆一括単語追加モーダル    -->
+    <!-- ========================================== -->
+    <div id="add-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/70 backdrop-blur-xs">
+      <div class="w-full max-w-[480px] bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800 flex flex-col max-h-[92vh] animate-pop">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 gap-2">
+          <div>
+            <h3 class="text-base font-extrabold whitespace-nowrap">単語を追加する</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 jp-wrap mt-0.5">番号に応じて Part 1〜Part 10 に自動振り分け</p>
+          </div>
+          <button type="button" id="close-add-modal-btn" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold flex items-center justify-center shrink-0">
+            ✕
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 my-3">
+          <button type="button" id="tab-camera-btn"
+            class="py-2 rounded-lg bg-white dark:bg-slate-700 text-xs font-extrabold text-amber-600 dark:text-amber-400 shadow-2xs transition-all whitespace-nowrap">
+            📷 カメラ撮影 / 画像OCR
+          </button>
+          <button type="button" id="tab-paste-btn"
+            class="py-2 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 transition-all whitespace-nowrap">
+            ✍️ 手動入力・一括貼付
+          </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto space-y-3 pr-0.5">
+          <div id="panel-camera" class="space-y-3">
+            <div class="p-4 rounded-2xl border-2 border-dashed border-amber-400/70 bg-amber-50/40 dark:bg-amber-950/20 text-center space-y-3">
+              <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed jp-wrap">
+                単語帳のページを撮影すると、端末内で文字を自動認識（OCR）して下の編集リストに読み込みます。<br>
+                <span class="text-[11px] text-slate-400">※画像データは保存されず、テキストのみ保存されるため重くなりません</span>
+              </p>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <label class="cursor-pointer py-3 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-extrabold text-xs shadow-sm flex items-center justify-center gap-1.5 transition-all whitespace-nowrap">
+                  <span>📸 カメラを起動</span>
+                  <input type="file" id="camera-input" accept="image/*" capture="environment" class="hidden" />
+                </label>
+                <label class="cursor-pointer py-3 px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 active:scale-95 text-slate-700 dark:text-slate-200 font-extrabold text-xs flex items-center justify-center gap-1.5 transition-all whitespace-nowrap">
+                  <span>🖼️ 写真を選択</span>
+                  <input type="file" id="gallery-input" accept="image/*" class="hidden" />
+                </label>
+              </div>
+            </div>
+
+            <div id="ocr-status-box" class="hidden p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 space-y-2">
+              <div class="flex items-center justify-between text-xs font-bold gap-2">
+                <span id="ocr-status-text" class="text-amber-600 dark:text-amber-400 jp-wrap">画像を解析中...</span>
+                <span id="ocr-progress-pct" class="whitespace-nowrap shrink-0">0%</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                <div id="ocr-progress-bar" class="h-full bg-amber-500 transition-all duration-200" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <div id="ocr-preview-wrapper" class="hidden">
+              <img id="ocr-preview-img" src="" alt="撮影プレビュー" class="w-full max-h-36 object-contain rounded-xl border border-slate-200 dark:border-slate-700 bg-black/5" />
+            </div>
+          </div>
+
+          <div id="panel-paste" class="hidden p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-600 dark:text-slate-300 space-y-1">
+            <div class="font-bold jp-wrap">💡 iPhoneの「テキスト認識表示」やメモからの貼付にも対応</div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 jp-wrap">
+              「英単語, 日本語訳」または「番号, 英単語, 日本語訳」の形式で1行ずつ入力してください。
+            </p>
+          </div>
+
+          <div class="space-y-2 pt-1">
+            <div class="flex items-center justify-between gap-2">
+              <label for="start-number-input" class="text-xs font-extrabold text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                開始単語番号:
+              </label>
+              <div class="flex items-center gap-2 shrink-0">
+                <input type="number" id="start-number-input" min="1" max="9999" value="21"
+                  class="w-24 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-extrabold text-right focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                <span id="target-part-preview" class="text-xs font-bold text-amber-600 dark:text-amber-400 whitespace-nowrap">
+                  → Part 1
+                </span>
+              </div>
+            </div>
+
+            <textarea id="import-textarea" rows="6"
+              class="w-full p-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-500 resize-none"
+              placeholder="読み取った単語がここに入ります（保存前に手動修正OK）&#10;例:&#10;discrepancy, 食い違い・不一致&#10;expedite, 促進する"></textarea>
+            <p id="import-error-msg" class="hidden text-xs font-bold text-rose-500 jp-wrap"></p>
+          </div>
+        </div>
+
+        <div class="pt-3 mt-2 border-t border-slate-100 dark:border-slate-800 flex gap-2">
+          <button type="button" id="cancel-add-modal-btn"
+            class="w-1/3 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs whitespace-nowrap">
+            閉じる
+          </button>
+          <button type="button" id="save-imported-words-btn"
+            class="w-2/3 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white font-extrabold text-sm shadow-md whitespace-nowrap">
+            単語データベースに保存
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- モーダルB: 個別単語編集モーダル               -->
+    <!-- ========================================== -->
+    <div id="edit-word-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/70 backdrop-blur-xs">
+      <div class="w-full max-w-[480px] bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800 flex flex-col gap-4 animate-pop">
+        <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+          <h3 class="text-base font-extrabold whitespace-nowrap">単語を編集する</h3>
+          <button type="button" id="close-edit-modal-btn" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold flex items-center justify-center">
+            ✕
+          </button>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label for="edit-word-id" class="block text-xs font-extrabold text-slate-500 dark:text-slate-400 mb-1 whitespace-nowrap">単語番号（自動でパート割り当て）</label>
+            <input type="number" id="edit-word-id" min="1" max="9999"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-extrabold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+
+          <div>
+            <label for="edit-word-en" class="block text-xs font-extrabold text-slate-500 dark:text-slate-400 mb-1 whitespace-nowrap">英単語</label>
+            <input type="text" id="edit-word-en"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-extrabold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+
+          <div>
+            <label for="edit-word-ja" class="block text-xs font-extrabold text-slate-500 dark:text-slate-400 mb-1 whitespace-nowrap">日本語の意味</label>
+            <input type="text" id="edit-word-ja"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+
+          <p id="edit-error-msg" class="hidden text-xs font-bold text-rose-500 jp-wrap"></p>
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="button" id="cancel-edit-modal-btn"
+            class="w-1/3 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs whitespace-nowrap">
+            キャンセル
+          </button>
+          <button type="button" id="save-edit-word-btn"
+            class="w-2/3 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white font-extrabold text-sm shadow-md whitespace-nowrap">
+            変更を保存する
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- モーダルC: 設定・バックアップ・アイコン保存    -->
+    <!-- ========================================== -->
+    <div id="data-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/70 backdrop-blur-xs">
+      <div class="w-full max-w-[480px] bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800 flex flex-col gap-3.5 max-h-[90vh] overflow-y-auto animate-pop">
+        <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+          <h3 class="text-base font-extrabold whitespace-nowrap">設定・バックアップ</h3>
+          <button type="button" id="close-data-modal-btn" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold flex items-center justify-center">
+            ✕
+          </button>
+        </div>
+
+        <!-- 専用アプリアイコンプレビュー＆保存セクション -->
+        <div class="p-3.5 rounded-2xl bg-slate-900 text-white border border-amber-500/40 flex items-center gap-3.5">
+          <img id="app-icon-preview-img" src="" alt="TOEIC単語集アプリアイコン" class="w-14 h-14 rounded-2xl shadow-md border border-amber-400/50 shrink-0" />
+          <div class="min-w-0 flex-1 space-y-1.5">
+            <div class="text-xs font-extrabold text-amber-300 whitespace-nowrap">専用ホーム画面アイコン</div>
+            <p class="text-[10px] text-slate-300 leading-snug jp-wrap">
+              Safariの「ホーム画面に追加」に自動適用されます。ショートカットアプリ用にもPNG画像を保存できます。
+            </p>
+            <button type="button" id="download-icon-png-btn"
+              class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-extrabold text-[11px] shadow-xs transition-all whitespace-nowrap">
+              🎨 アプリアイコン画像を保存（PNG）
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <button type="button" id="export-json-btn"
+            class="w-full py-3.5 px-4 rounded-2xl bg-slate-900 dark:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-2 whitespace-nowrap">
+            <span>📤 データを書き出す（バックアップ JSON）</span>
+          </button>
+
+          <label class="cursor-pointer w-full py-3.5 px-4 rounded-2xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-2 whitespace-nowrap">
+            <span>📥 データを読み込む（復元 JSON）</span>
+            <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" />
+          </label>
+
+          <hr class="border-slate-100 dark:border-slate-800 my-1.5" />
+
+          <button type="button" id="clear-sample-btn"
+            class="w-full py-3 px-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 font-bold text-xs whitespace-nowrap">
+            サンプル単語を再投入（1〜20番を復元）
+          </button>
+
+          <button type="button" id="reset-all-data-btn"
+            class="w-full py-3 px-4 rounded-2xl bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 font-bold text-xs whitespace-nowrap">
+            学習履歴・全データを初期化する
+          </button>
+        </div>
+
+        <p id="data-toast-msg" class="hidden text-center text-xs font-extrabold text-emerald-600 dark:text-emerald-400 jp-wrap"></p>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /**
+     * LocalStorage 保存キー定義（既存データ完全互換）
+     */
+    const DATA_STORAGE_KEY = 'toeic_vocab_data_v1';
+    const STATS_STORAGE_KEY = 'toeic_vocab_stats_v1';
+    const WRONG_STORAGE_KEY = 'toeic_vocab_wrong_v1';
+    const VOICE_STORAGE_KEY = 'toeic_vocab_voice_v1';
+    const LEGACY_V2_WORDS_KEY = 'toeic_vocab_words_v2';
+
+    /**
+     * 初期サンプルデータ（金フレ風頻出20語：Part 1 001〜020）
+     */
+    const INITIAL_SAMPLE_WORDS = [
+      { id: 1, num: 1, en: "resume", ja: "履歴書、再開する", part: 1, isSample: true },
+      { id: 2, num: 2, en: "apply", ja: "応募する、申し込む、適用する", part: 1, isSample: true },
+      { id: 3, num: 3, en: "conference", ja: "会議、協議会", part: 1, isSample: true },
+      { id: 4, num: 4, en: "purchase", ja: "購入する、購入品", part: 1, isSample: true },
+      { id: 5, num: 5, en: "colleague", ja: "同僚", part: 1, isSample: true },
+      { id: 6, num: 6, en: "reimburse", ja: "払い戻す、弁償する", part: 1, isSample: true },
+      { id: 7, num: 7, en: "itinerary", ja: "旅程、旅行日程表", part: 1, isSample: true },
+      { id: 8, num: 8, en: "unanimous", ja: "満場一致の、全員一致の", part: 1, isSample: true },
+      { id: 9, num: 9, en: "discrepancy", ja: "食い違い、不一致、相違", part: 1, isSample: true },
+      { id: 10, num: 10, en: "mandatory", ja: "義務的な、必須の", part: 1, isSample: true },
+      { id: 11, num: 11, en: "tentative", ja: "暫定的な、仮の", part: 1, isSample: true },
+      { id: 12, num: 12, en: "adjacent", ja: "隣接した、すぐ近くの", part: 1, isSample: true },
+      { id: 13, num: 13, en: "accommodate", ja: "収容する、要望に応える", part: 1, isSample: true },
+      { id: 14, num: 14, en: "expedite", ja: "促進する、早める", part: 1, isSample: true },
+      { id: 15, num: 15, en: "preliminary", ja: "予備の、暫定の", part: 1, isSample: true },
+      { id: 16, num: 16, en: "implement", ja: "実施する、導入する", part: 1, isSample: true },
+      { id: 17, num: 17, en: "eligible", ja: "資格がある、適格な", part: 1, isSample: true },
+      { id: 18, num: 18, en: "substantial", ja: "かなりの、大幅な", part: 1, isSample: true },
+      { id: 19, num: 19, en: "negotiate", ja: "交渉する、取り決める", part: 1, isSample: true },
+      { id: 20, num: 20, en: "venue", ja: "会場、開催地", part: 1, isSample: true }
+    ];
+
+    /**
+     * ゴールド＆ネイビー王道アプリアイコン動的生成（180x180 & 512x512 PNG DataURL）
+     */
+    let generatedIcon512DataUrl = '';
+
+    function renderAppIconCanvas(size) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const s = size / 512; // 512px基準のスケーリング係数
+
+      // 1. 背景：深いネイビーのグラデーション (#0F172A -> #1E293B)
+      const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+      bgGrad.addColorStop(0, '#0F172A');
+      bgGrad.addColorStop(0.55, '#17253B');
+      bgGrad.addColorStop(1, '#1E293B');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, size, size);
+
+      // 中央にほのかなゴールドの環境光グロー
+      const radialGlow = ctx.createRadialGradient(256 * s, 210 * s, 10 * s, 256 * s, 210 * s, 220 * s);
+      radialGlow.addColorStop(0, 'rgba(251, 191, 36, 0.22)');
+      radialGlow.addColorStop(1, 'rgba(15, 23, 42, 0)');
+      ctx.fillStyle = radialGlow;
+      ctx.fillRect(0, 0, size, size);
+
+      // 2. 内側の繊細なゴールド二重枠線
+      const goldStroke = ctx.createLinearGradient(0, 0, size, size);
+      goldStroke.addColorStop(0, '#FDE68A');
+      goldStroke.addColorStop(0.5, '#F59E0B');
+      goldStroke.addColorStop(1, '#D97706');
+
+      function drawRoundedRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      ctx.strokeStyle = goldStroke;
+      ctx.lineWidth = 4 * s;
+      drawRoundedRect(26 * s, 26 * s, 460 * s, 460 * s, 72 * s);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(252, 211, 77, 0.45)';
+      ctx.lineWidth = 1.8 * s;
+      drawRoundedRect(38 * s, 38 * s, 436 * s, 436 * s, 62 * s);
+      ctx.stroke();
+
+      // 3. 中央モチーフ：立体感のある「金色の単語帳（オープンブック）」
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+      ctx.shadowBlur = 18 * s;
+      ctx.shadowOffsetY = 10 * s;
+
+      // 本の表紙（ダークゴールドの台座）
+      ctx.fillStyle = '#B45309';
+      ctx.beginPath();
+      ctx.moveTo(112 * s, 146 * s);
+      ctx.quadraticCurveTo(184 * s, 134 * s, 256 * s, 156 * s);
+      ctx.quadraticCurveTo(328 * s, 134 * s, 400 * s, 146 * s);
+      ctx.lineTo(408 * s, 286 * s);
+      ctx.quadraticCurveTo(328 * s, 274 * s, 256 * s, 296 * s);
+      ctx.quadraticCurveTo(184 * s, 274 * s, 104 * s, 286 * s);
+      ctx.closePath();
+      ctx.fill();
+
+      // 左ページ（ゴールドグラデーション）
+      const leftPageGrad = ctx.createLinearGradient(118 * s, 136 * s, 256 * s, 276 * s);
+      leftPageGrad.addColorStop(0, '#FDE68A');
+      leftPageGrad.addColorStop(0.55, '#FBBF24');
+      leftPageGrad.addColorStop(1, '#D97706');
+      ctx.fillStyle = leftPageGrad;
+      ctx.beginPath();
+      ctx.moveTo(122 * s, 136 * s);
+      ctx.quadraticCurveTo(190 * s, 124 * s, 256 * s, 148 * s);
+      ctx.lineTo(256 * s, 280 * s);
+      ctx.quadraticCurveTo(190 * s, 256 * s, 116 * s, 270 * s);
+      ctx.closePath();
+      ctx.fill();
+
+      // 右ページ（ゴールドグラデーション）
+      const rightPageGrad = ctx.createLinearGradient(256 * s, 148 * s, 396 * s, 270 * s);
+      rightPageGrad.addColorStop(0, '#F59E0B');
+      rightPageGrad.addColorStop(0.45, '#FCD34D');
+      rightPageGrad.addColorStop(1, '#FEF3C7');
+      ctx.fillStyle = rightPageGrad;
+      ctx.beginPath();
+      ctx.moveTo(256 * s, 148 * s);
+      ctx.quadraticCurveTo(322 * s, 124 * s, 390 * s, 136 * s);
+      ctx.lineTo(396 * s, 270 * s);
+      ctx.quadraticCurveTo(322 * s, 256 * s, 256 * s, 280 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // ページ内の単語行ライン（ネイビーの繊細なライン）
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+      ctx.lineWidth = 4.5 * s;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 3; i++) {
+        const yOff = (176 + i * 26) * s;
+        // 左ページ行
+        ctx.beginPath();
+        ctx.moveTo(146 * s, yOff);
+        ctx.quadraticCurveTo(192 * s, yOff - 4 * s, 234 * s, yOff + 4 * s);
+        ctx.stroke();
+        // 右ページ行
+        ctx.beginPath();
+        ctx.moveTo(278 * s, yOff + 4 * s);
+        ctx.quadraticCurveTo(320 * s, yOff - 4 * s, 366 * s, yOff);
+        ctx.stroke();
+      }
+
+      // 4. 右上のキラッと光る4芒星の輝き
+      function drawFourPointStar(cx, cy, outerR, innerR) {
+        ctx.save();
+        ctx.shadowColor = '#FDE68A';
+        ctx.shadowBlur = 14 * s;
+        ctx.fillStyle = '#FFFBEB';
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const r = i % 2 === 0 ? outerR : innerR;
+          const angle = (i * Math.PI) / 4;
+          const px = cx + Math.cos(angle) * r;
+          const py = cy + Math.sin(angle) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      drawFourPointStar(396 * s, 106 * s, 28 * s, 7 * s);
+      drawFourPointStar(356 * s, 82 * s, 13 * s, 3.5 * s);
+
+      // 5. 下部ロゴテキスト：「TOEIC」＋「VOCAB」
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      // メイン「TOEIC」ロゴ（重厚な白＆ゴールドグラデーション）
+      const textGrad = ctx.createLinearGradient(0, 326 * s, 0, 396 * s);
+      textGrad.addColorStop(0, '#FFFFFF');
+      textGrad.addColorStop(0.65, '#FEF3C7');
+      textGrad.addColorStop(1, '#FCD34D');
+
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+      ctx.shadowBlur = 8 * s;
+      ctx.shadowOffsetY = 3 * s;
+      ctx.fillStyle = textGrad;
+      ctx.font = `900 ${86 * s}px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif`;
+      ctx.fillText('TOEIC', 256 * s, 362 * s);
+
+      // サブ「VOCAB」表記
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.fillStyle = '#FBBF24';
+      ctx.font = `800 ${28 * s}px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif`;
+      ctx.fillText('V O C A B', 256 * s, 422 * s);
+      ctx.restore();
+
+      return canvas.toDataURL('image/png');
+    }
+
+    function initAppIcons() {
+      try {
+        const icon180 = renderAppIconCanvas(180);
+        generatedIcon512DataUrl = renderAppIconCanvas(512);
+
+        const appleLink = document.getElementById('apple-touch-icon-link');
+        const favLink = document.getElementById('favicon-link');
+        const previewImg = document.getElementById('app-icon-preview-img');
+
+        if (appleLink) appleLink.href = icon180;
+        if (favLink) favLink.href = icon180;
+        if (previewImg) previewImg.src = generatedIcon512DataUrl;
+      } catch (e) {
+        console.warn('Icon generation error:', e);
+      }
+    }
+
+    /**
+     * アプリ全体状態
+     */
+    const state = {
+      words: [],          // [{id, num, en, ja, part, isSample}]
+      statsMap: {},       // { [id]: { correctCount, wrongCount, lastStudied, isWrong } }
+      selectedPart: 1,
+      shuffleOrder: true,
+      lang: 'en-US',
+      autoPlay: true,
+      activeTab: 'home',
+      searchQuery: '',
+      searchPartFilter: 'all',
+      searchMistakeOnly: false,
+      editingOriginalId: null,
+      quizQueue: [],
+      currentIndex: 0,
+      score: 0,
+      sessionMissed: [],
+      quizMode: 'part-all',
+      answered: false,
+      confirmResetArmed: false
+    };
+
+    // DOM参照
+    const els = {
+      screenHome: document.getElementById('screen-home'),
+      screenSearch: document.getElementById('screen-search'),
+      screenStats: document.getElementById('screen-stats'),
+      screenQuiz: document.getElementById('screen-quiz'),
+      screenResult: document.getElementById('screen-result'),
+      bottomNav: document.getElementById('bottom-nav'),
+      navTabHome: document.getElementById('nav-tab-home'),
+      navTabSearch: document.getElementById('nav-tab-search'),
+      navTabStats: document.getElementById('nav-tab-stats'),
+      // 発音設定
+      headerAccentBtn: document.getElementById('header-accent-btn'),
+      headerAccentFlag: document.getElementById('header-accent-flag'),
+      headerAccentLabel: document.getElementById('header-accent-label'),
+      accentUsBtn: document.getElementById('accent-us-btn'),
+      accentUkBtn: document.getElementById('accent-uk-btn'),
+      autoSpeakToggleBtn: document.getElementById('auto-speak-toggle-btn'),
+      // ホーム
+      totalStatsBadge: document.getElementById('total-stats-badge'),
+      totalMasteredCount: document.getElementById('total-mastered-count'),
+      totalMistakeCount: document.getElementById('total-mistake-count'),
+      startAllMistakesBtn: document.getElementById('start-all-mistakes-btn'),
+      allMistakesBtnCount: document.getElementById('all-mistakes-btn-count'),
+      partGrid: document.getElementById('part-grid'),
+      jumpSearchPartBtn: document.getElementById('jump-search-part-btn'),
+      selectedPartTitle: document.getElementById('selected-part-title'),
+      selectedPartCount: document.getElementById('selected-part-count'),
+      orderToggleBtn: document.getElementById('order-toggle-btn'),
+      startPartAllBtn: document.getElementById('start-part-all-btn'),
+      btnPartAllBadge: document.getElementById('btn-part-all-badge'),
+      startPartRandom20Btn: document.getElementById('start-part-random20-btn'),
+      btnPart20Badge: document.getElementById('btn-part-20-badge'),
+      startPartMistakesBtn: document.getElementById('start-part-mistakes-btn'),
+      btnPartMistakeBadge: document.getElementById('btn-part-mistake-badge'),
+      // 検索画面
+      searchInput: document.getElementById('search-input'),
+      clearSearchBtn: document.getElementById('clear-search-btn'),
+      searchPartFilter: document.getElementById('search-part-filter'),
+      searchMistakeOnlyBtn: document.getElementById('search-mistake-only-btn'),
+      searchResultCount: document.getElementById('search-result-count'),
+      searchResultsList: document.getElementById('search-results-list'),
+      // 統計画面
+      statTotalWords: document.getElementById('stat-total-words'),
+      statMasteredWords: document.getElementById('stat-mastered-words'),
+      statTotalAttempts: document.getElementById('stat-total-attempts'),
+      statAccuracyRate: document.getElementById('stat-accuracy-rate'),
+      statOverallMasteryPct: document.getElementById('stat-overall-mastery-pct'),
+      statPartBars: document.getElementById('stat-part-bars'),
+      startWorstRankingBtn: document.getElementById('start-worst-ranking-btn'),
+      worstRankingCount: document.getElementById('worst-ranking-count'),
+      worstRankingList: document.getElementById('worst-ranking-list'),
+      // クイズ
+      quitQuizBtn: document.getElementById('quit-quiz-btn'),
+      quizModeBadge: document.getElementById('quiz-mode-badge'),
+      quizProgressText: document.getElementById('quiz-progress-text'),
+      quizProgressBar: document.getElementById('quiz-progress-bar'),
+      questionCard: document.getElementById('question-card'),
+      questionNumberBadge: document.getElementById('question-number-badge'),
+      questionMistakeTag: document.getElementById('question-mistake-tag'),
+      quizAccentBtn: document.getElementById('quiz-accent-btn'),
+      quizAutoSpeakBtn: document.getElementById('quiz-auto-speak-btn'),
+      questionPrompt: document.getElementById('question-prompt'),
+      speakNormalBtn: document.getElementById('speak-normal-btn'),
+      speakSlowBtn: document.getElementById('speak-slow-btn'),
+      feedbackBox: document.getElementById('feedback-box'),
+      feedbackStatus: document.getElementById('feedback-status'),
+      feedbackMistakeNote: document.getElementById('feedback-mistake-note'),
+      feedbackWordPair: document.getElementById('feedback-word-pair'),
+      optionsContainer: document.getElementById('options-container'),
+      skipBtn: document.getElementById('skip-btn'),
+      nextBtn: document.getElementById('next-btn'),
+      // 結果
+      resultScore: document.getElementById('result-score'),
+      resultTotal: document.getElementById('result-total'),
+      resultPercentage: document.getElementById('result-percentage'),
+      missedSection: document.getElementById('missed-section'),
+      missedCount: document.getElementById('missed-count'),
+      missedList: document.getElementById('missed-list'),
+      perfectSection: document.getElementById('perfect-section'),
+      reviewSessionMissedBtn: document.getElementById('review-session-missed-btn'),
+      backHomeBtn: document.getElementById('back-home-btn'),
+      // 追加モーダル
+      openAddModalBtn: document.getElementById('open-add-modal-btn'),
+      addModal: document.getElementById('add-modal'),
+      closeAddModalBtn: document.getElementById('close-add-modal-btn'),
+      cancelAddModalBtn: document.getElementById('cancel-add-modal-btn'),
+      tabCameraBtn: document.getElementById('tab-camera-btn'),
+      tabPasteBtn: document.getElementById('tab-paste-btn'),
+      panelCamera: document.getElementById('panel-camera'),
+      panelPaste: document.getElementById('panel-paste'),
+      cameraInput: document.getElementById('camera-input'),
+      galleryInput: document.getElementById('gallery-input'),
+      ocrStatusBox: document.getElementById('ocr-status-box'),
+      ocrStatusText: document.getElementById('ocr-status-text'),
+      ocrProgressPct: document.getElementById('ocr-progress-pct'),
+      ocrProgressBar: document.getElementById('ocr-progress-bar'),
+      ocrPreviewWrapper: document.getElementById('ocr-preview-wrapper'),
+      ocrPreviewImg: document.getElementById('ocr-preview-img'),
+      startNumberInput: document.getElementById('start-number-input'),
+      targetPartPreview: document.getElementById('target-part-preview'),
+      importTextarea: document.getElementById('import-textarea'),
+      importErrorMsg: document.getElementById('import-error-msg'),
+      saveImportedWordsBtn: document.getElementById('save-imported-words-btn'),
+      // 編集モーダル
+      editWordModal: document.getElementById('edit-word-modal'),
+      closeEditModalBtn: document.getElementById('close-edit-modal-btn'),
+      cancelEditModalBtn: document.getElementById('cancel-edit-modal-btn'),
+      editWordId: document.getElementById('edit-word-id'),
+      editWordEn: document.getElementById('edit-word-en'),
+      editWordJa: document.getElementById('edit-word-ja'),
+      editErrorMsg: document.getElementById('edit-error-msg'),
+      saveEditWordBtn: document.getElementById('save-edit-word-btn'),
+      // データ管理モーダル
+      openDataModalBtn: document.getElementById('open-data-modal-btn'),
+      dataModal: document.getElementById('data-modal'),
+      closeDataModalBtn: document.getElementById('close-data-modal-btn'),
+      downloadIconPngBtn: document.getElementById('download-icon-png-btn'),
+      exportJsonBtn: document.getElementById('export-json-btn'),
+      importJsonInput: document.getElementById('import-json-input'),
+      clearSampleBtn: document.getElementById('clear-sample-btn'),
+      resetAllDataBtn: document.getElementById('reset-all-data-btn'),
+      dataToastMsg: document.getElementById('data-toast-msg')
+    };
+
+    /**
+     * ユーティリティ関数
+     */
+    function getPartNumber(wordNum) {
+      return Math.floor((Math.max(1, wordNum) - 1) / 100) + 1;
+    }
+
+    function formatWordNum(num) {
+      return String(num).padStart(3, '0');
+    }
+
+    function getWordStats(id) {
+      if (!state.statsMap[id]) {
+        state.statsMap[id] = { correctCount: 0, wrongCount: 0, lastStudied: null, isWrong: false };
+      }
+      return state.statsMap[id];
+    }
+
+    function isWordMastered(id) {
+      const st = state.statsMap[id];
+      return Boolean(st && st.correctCount > 0 && !st.isWrong);
+    }
+
+    function isWordWrong(id) {
+      const st = state.statsMap[id];
+      return Boolean(st && st.isWrong);
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /**
+     * LocalStorage 読み書き（既存キー完全互換＋移行サポート）
+     */
+    function normalizeWordItem(raw) {
+      const num = Number(raw.num || raw.id) || 1;
+      const id = raw.id || num;
+      const en = (raw.en || raw.word || '').trim();
+      const ja = (raw.ja || raw.meaning || '').trim();
+      const part = Number(raw.part) || getPartNumber(num);
+      return { id, num, en, ja, part, isSample: Boolean(raw.isSample) };
+    }
+
+    function loadFromStorage() {
+      try {
+        // 1. 音声設定の読み込み ('toeic_vocab_voice_v1')
+        const rawVoice = localStorage.getItem(VOICE_STORAGE_KEY);
+        if (rawVoice) {
+          const v = JSON.parse(rawVoice);
+          state.lang = v.lang === 'en-GB' ? 'en-GB' : 'en-US';
+          state.autoPlay = typeof v.autoPlay === 'boolean' ? v.autoPlay : true;
+        }
+
+        // 2. 単語データの読み込み ('toeic_vocab_data_v1')
+        const rawData = localStorage.getItem(DATA_STORAGE_KEY);
+        if (rawData) {
+          const parsed = JSON.parse(rawData);
+          if (Array.isArray(parsed)) {
+            state.words = parsed.map(normalizeWordItem).filter(w => w.en && w.ja);
+          }
+        } else {
+          // 旧バージョンキーからのフォールバック移行
+          const legacyWords = localStorage.getItem(LEGACY_V2_WORDS_KEY);
+          if (legacyWords) {
+            const parsedLegacy = JSON.parse(legacyWords);
+            if (Array.isArray(parsedLegacy)) {
+              state.words = parsedLegacy.map(normalizeWordItem).filter(w => w.en && w.ja);
+              parsedLegacy.forEach(item => {
+                const id = item.id || item.num;
+                state.statsMap[id] = {
+                  correctCount: item.totalCorrect || (item.mastered ? 1 : 0),
+                  wrongCount: item.totalWrong || item.mistakeCount || 0,
+                  lastStudied: null,
+                  isWrong: (item.mistakeCount || 0) > 0
+                };
+              });
+            }
+          }
+        }
+
+        // 3. 学習統計＆苦手データの読み込み ('toeic_vocab_stats_v1' & 'toeic_vocab_wrong_v1')
+        const rawStats = localStorage.getItem(STATS_STORAGE_KEY);
+        if (rawStats) {
+          const parsedStats = JSON.parse(rawStats);
+          if (parsedStats && typeof parsedStats === 'object') {
+            state.statsMap = { ...state.statsMap, ...parsedStats };
+          }
+        }
+
+        const rawWrong = localStorage.getItem(WRONG_STORAGE_KEY);
+        if (rawWrong) {
+          const parsedWrong = JSON.parse(rawWrong);
+          const wrongIds = Array.isArray(parsedWrong) ? parsedWrong : (parsedWrong && Array.isArray(parsedWrong.wrongIds) ? parsedWrong.wrongIds : []);
+          wrongIds.forEach(wid => {
+            const st = getWordStats(wid);
+            st.isWrong = true;
+            if (st.wrongCount === 0) st.wrongCount = 1;
+          });
+        }
+
+        if (state.words.length === 0) {
+          state.words = JSON.parse(JSON.stringify(INITIAL_SAMPLE_WORDS));
+        }
+        saveToStorage();
+      } catch (e) {
+        console.error('Storage load error:', e);
+        state.words = JSON.parse(JSON.stringify(INITIAL_SAMPLE_WORDS));
+      }
+    }
+
+    function saveToStorage() {
+      try {
+        // 指定された3種類のキー形式を維持して保存
+        const cleanWords = state.words.map(w => ({
+          id: w.id,
+          num: w.num,
+          en: w.en,
+          ja: w.ja,
+          part: w.part,
+          ...(w.isSample ? { isSample: true } : {})
+        }));
+        localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify(cleanWords));
+
+        const wrongIds = Object.keys(state.statsMap)
+          .filter(k => state.statsMap[k] && state.statsMap[k].isWrong)
+          .map(k => (isNaN(Number(k)) ? k : Number(k)));
+
+        localStorage.setItem(WRONG_STORAGE_KEY, JSON.stringify(wrongIds));
+        localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify(state.statsMap));
+
+        localStorage.setItem(VOICE_STORAGE_KEY, JSON.stringify({
+          lang: state.lang,
+          autoPlay: state.autoPlay
+        }));
+      } catch (e) {
+        console.error('Storage save error:', e);
+      }
+    }
+
+    /**
+     * Web Speech API ネイティブ英語発音エンジン
+     */
+    let cachedVoices = [];
+
+    function refreshVoices() {
+      if (!('speechSynthesis' in window)) return;
+      cachedVoices = window.speechSynthesis.getVoices();
+    }
+
+    if ('speechSynthesis' in window) {
+      refreshVoices();
+      window.speechSynthesis.onvoiceschanged = refreshVoices;
+    }
+
+    function selectBestEnglishVoice(langCode) {
+      if (!cachedVoices.length) refreshVoices();
+      const targetPrefix = langCode.toLowerCase();
+      const matchingVoices = cachedVoices.filter(v => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith(targetPrefix));
+      const pool = matchingVoices.length > 0
+        ? matchingVoices
+        : cachedVoices.filter(v => v.lang && v.lang.toLowerCase().startsWith('en'));
+
+      if (!pool.length) return null;
+
+      const preferredNames = langCode === 'en-GB'
+        ? ['Daniel', 'Kate', 'Serena', 'Stephanie', 'Arthur', 'Google UK English', 'Enhanced', 'Premium']
+        : ['Ava', 'Samantha', 'Allison', 'Nicky', 'Alex', 'Google US English', 'Enhanced', 'Premium'];
+
+      for (const keyword of preferredNames) {
+        const found = pool.find(v => v.name && v.name.includes(keyword));
+        if (found) return found;
+      }
+      return pool[0];
+    }
+
+    function speakEnglishWord(text, rate = 1.0, triggerBtn = null) {
+      if (!('speechSynthesis' in window) || !text) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = state.lang;
+        utterance.rate = rate;
+        utterance.pitch = 1.0;
+
+        const bestVoice = selectBestEnglishVoice(state.lang);
+        if (bestVoice) utterance.voice = bestVoice;
+
+        if (triggerBtn) {
+          triggerBtn.classList.remove('speaking-active');
+          void triggerBtn.offsetWidth;
+          triggerBtn.classList.add('speaking-active');
+        }
+        window.speechSynthesis.speak(utterance);
+      } catch (e) {
+        console.warn('Speech synthesis error:', e);
+      }
+    }
+
+    function updatePronunciationUI() {
+      const isUK = state.lang === 'en-GB';
+      els.headerAccentFlag.textContent = isUK ? '🇬🇧' : '🇺🇸';
+      els.headerAccentLabel.textContent = isUK ? 'UK' : 'US';
+      els.quizAccentBtn.textContent = isUK ? '🇬🇧 UK' : '🇺🇸 US';
+
+      if (isUK) {
+        els.accentUkBtn.className = 'px-2 py-1 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs transition-all whitespace-nowrap';
+        els.accentUsBtn.className = 'px-2 py-1 rounded-lg text-slate-500 dark:text-slate-300 transition-all whitespace-nowrap';
+      } else {
+        els.accentUsBtn.className = 'px-2 py-1 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs transition-all whitespace-nowrap';
+        els.accentUkBtn.className = 'px-2 py-1 rounded-lg text-slate-500 dark:text-slate-300 transition-all whitespace-nowrap';
+      }
+
+      if (state.autoPlay) {
+        els.autoSpeakToggleBtn.textContent = 'ON';
+        els.autoSpeakToggleBtn.className = 'w-[60px] py-1.5 rounded-xl bg-emerald-500 text-white text-[11px] font-extrabold text-center shadow-2xs active:scale-95 transition-colors shrink-0 whitespace-nowrap';
+        els.quizAutoSpeakBtn.textContent = '自動🔊ON';
+        els.quizAutoSpeakBtn.className = 'w-[74px] text-[11px] font-extrabold py-1 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-center active:scale-95 transition-colors whitespace-nowrap';
+      } else {
+        els.autoSpeakToggleBtn.textContent = 'OFF';
+        els.autoSpeakToggleBtn.className = 'w-[60px] py-1.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-300 text-[11px] font-extrabold text-center active:scale-95 transition-colors shrink-0 whitespace-nowrap';
+        els.quizAutoSpeakBtn.textContent = '自動🔇OFF';
+        els.quizAutoSpeakBtn.className = 'w-[74px] text-[11px] font-extrabold py-1 rounded-lg bg-slate-200/80 dark:bg-slate-700 text-slate-500 dark:text-slate-400 text-center active:scale-95 transition-colors whitespace-nowrap';
+      }
+    }
+
+    function toggleAccent() {
+      state.lang = state.lang === 'en-US' ? 'en-GB' : 'en-US';
+      saveToStorage();
+      updatePronunciationUI();
+      if (!els.screenQuiz.classList.contains('hidden') && state.quizQueue[state.currentIndex]) {
+        speakEnglishWord(state.quizQueue[state.currentIndex].en, 1.0, els.speakNormalBtn);
+      }
+    }
+
+    function toggleAutoSpeak() {
+      state.autoPlay = !state.autoPlay;
+      saveToStorage();
+      updatePronunciationUI();
+      if (state.autoPlay && !els.screenQuiz.classList.contains('hidden') && state.quizQueue[state.currentIndex]) {
+        speakEnglishWord(state.quizQueue[state.currentIndex].en, 1.0, els.speakNormalBtn);
+      }
+    }
+
+    /**
+     * 画面・ナビゲーションタブ切り替え
+     */
+    function switchView(viewName) {
+      els.screenHome.classList.add('hidden');
+      els.screenSearch.classList.add('hidden');
+      els.screenStats.classList.add('hidden');
+      els.screenQuiz.classList.add('hidden');
+      els.screenResult.classList.add('hidden');
+
+      const isQuizOrResult = (viewName === 'quiz' || viewName === 'result');
+      if (isQuizOrResult) {
+        els.bottomNav.classList.add('hidden');
+      } else {
+        els.bottomNav.classList.remove('hidden');
+        state.activeTab = viewName;
+        updateBottomNavStyles();
+      }
+
+      if (viewName === 'home') {
+        els.screenHome.classList.remove('hidden');
+        renderHome();
+      } else if (viewName === 'search') {
+        els.screenSearch.classList.remove('hidden');
+        renderSearchScreen();
+      } else if (viewName === 'stats') {
+        els.screenStats.classList.remove('hidden');
+        renderStatsScreen();
+      } else if (viewName === 'quiz') {
+        els.screenQuiz.classList.remove('hidden');
+      } else if (viewName === 'result') {
+        els.screenResult.classList.remove('hidden');
+      }
+    }
+
+    function updateBottomNavStyles() {
+      const tabs = [
+        { id: 'home', el: els.navTabHome },
+        { id: 'search', el: els.navTabSearch },
+        { id: 'stats', el: els.navTabStats }
+      ];
+      tabs.forEach(t => {
+        if (t.id === state.activeTab) {
+          t.el.className = 'py-2 rounded-2xl flex flex-col items-center justify-center gap-0.5 text-amber-600 dark:text-amber-400 bg-amber-50/90 dark:bg-amber-950/40 font-extrabold transition-all whitespace-nowrap';
+        } else {
+          t.el.className = 'py-2 rounded-2xl flex flex-col items-center justify-center gap-0.5 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold transition-all whitespace-nowrap';
+        }
+      });
+    }
+
+    /**
+     * タブ①: ホーム画面描画
+     */
+    function renderHome() {
+      updatePronunciationUI();
+      const totalWords = state.words.length;
+      const masteredCount = state.words.filter(w => isWordMastered(w.id)).length;
+      const mistakeWords = state.words.filter(w => isWordWrong(w.id));
+
+      els.totalStatsBadge.textContent = `${totalWords}語 登録済`;
+      els.totalMasteredCount.textContent = masteredCount;
+      els.totalMistakeCount.textContent = mistakeWords.length;
+      els.allMistakesBtnCount.textContent = mistakeWords.length;
+      els.startAllMistakesBtn.disabled = mistakeWords.length === 0;
+
+      const maxWordNum = state.words.reduce((max, w) => Math.max(max, w.num), 1);
+      const maxPart = Math.max(10, getPartNumber(maxWordNum), state.selectedPart);
+
+      els.partGrid.innerHTML = '';
+      for (let p = 1; p <= maxPart; p++) {
+        const startNum = (p - 1) * 100 + 1;
+        const endNum = p * 100;
+        const partWords = state.words.filter(w => w.part === p);
+        const partMistakes = partWords.filter(w => isWordWrong(w.id)).length;
+        const partMastered = partWords.filter(w => isWordMastered(w.id)).length;
+        const isSelected = p === state.selectedPart;
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = isSelected
+          ? 'p-3 rounded-2xl border-2 border-amber-500 bg-amber-50/70 dark:bg-amber-950/30 text-left transition-all active:scale-[0.98]'
+          : 'p-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/50 text-left transition-all active:scale-[0.98]';
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-xs font-extrabold whitespace-nowrap ${isSelected ? 'text-amber-700 dark:text-amber-400' : 'text-slate-800 dark:text-slate-200'}">
+              Part ${p}
+            </span>
+            ${partMistakes > 0
+              ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 whitespace-nowrap">ミス${partMistakes}</span>`
+              : `<span class="text-[10px] font-bold text-slate-400 whitespace-nowrap">${partMastered}/${partWords.length}</span>`
+            }
+          </div>
+          <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mt-0.5 whitespace-nowrap">
+            ${formatWordNum(startNum)}〜${formatWordNum(endNum)}
+          </div>
+          <div class="mt-1.5 text-[11px] font-bold whitespace-nowrap ${partWords.length > 0 ? 'text-slate-700 dark:text-slate-300' : 'text-slate-400'}">
+            登録 ${partWords.length}語
+          </div>
+        `;
+
+        card.addEventListener('click', () => {
+          state.selectedPart = p;
+          renderHome();
+        });
+
+        els.partGrid.appendChild(card);
+      }
+
+      const pStart = (state.selectedPart - 1) * 100 + 1;
+      const pEnd = state.selectedPart * 100;
+      const selectedWords = state.words.filter(w => w.part === state.selectedPart);
+      const selectedMistakes = selectedWords.filter(w => isWordWrong(w.id));
+
+      els.selectedPartTitle.textContent = `Part ${state.selectedPart} (${formatWordNum(pStart)}〜${formatWordNum(pEnd)})`;
+      els.selectedPartCount.textContent = `登録 ${selectedWords.length}語`;
+
+      const hasEnoughWords = selectedWords.length >= 1;
+      els.startPartAllBtn.disabled = !hasEnoughWords;
+      els.startPartRandom20Btn.disabled = !hasEnoughWords;
+
+      els.btnPartAllBadge.textContent = `${selectedWords.length}問`;
+      els.btnPart20Badge.textContent = `${Math.min(20, selectedWords.length)}問`;
+
+      if (selectedMistakes.length > 0) {
+        els.startPartMistakesBtn.classList.remove('hidden');
+        els.btnPartMistakeBadge.textContent = `${selectedMistakes.length}語`;
+      } else {
+        els.startPartMistakesBtn.classList.add('hidden');
+      }
+
+      els.orderToggleBtn.textContent = state.shuffleOrder ? '🔀 シャッフル出題' : '🔢 番号順に出題';
+    }
+
+    /**
+     * タブ②: 全単語 検索・編集・削除画面描画
+     */
+    function renderSearchScreen() {
+      const maxWordNum = state.words.reduce((max, w) => Math.max(max, w.num), 1);
+      const maxPart = Math.max(10, getPartNumber(maxWordNum));
+      const currentFilter = state.searchPartFilter;
+
+      els.searchPartFilter.innerHTML = `<option value="all">全パート表示 (${state.words.length}語)</option>`;
+      for (let p = 1; p <= maxPart; p++) {
+        const count = state.words.filter(w => w.part === p).length;
+        const opt = document.createElement('option');
+        opt.value = String(p);
+        opt.textContent = `Part ${p} (${formatWordNum((p - 1) * 100 + 1)}〜) ・ ${count}語`;
+        if (String(p) === currentFilter) opt.selected = true;
+        els.searchPartFilter.appendChild(opt);
+      }
+
+      if (state.searchMistakeOnly) {
+        els.searchMistakeOnlyBtn.className = 'px-3 py-1.5 rounded-xl bg-rose-500 text-white border border-rose-500 text-xs font-extrabold transition-all whitespace-nowrap shrink-0';
+      } else {
+        els.searchMistakeOnlyBtn.className = 'px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-extrabold text-slate-600 dark:text-slate-300 transition-all whitespace-nowrap shrink-0';
+      }
+
+      const q = state.searchQuery.trim().toLowerCase();
+      els.clearSearchBtn.classList.toggle('hidden', q.length === 0);
+
+      const filtered = state.words
+        .filter(item => {
+          if (state.searchPartFilter !== 'all' && item.part !== Number(state.searchPartFilter)) {
+            return false;
+          }
+          if (state.searchMistakeOnly && !isWordWrong(item.id)) {
+            return false;
+          }
+          if (!q) return true;
+          const numStr = formatWordNum(item.num);
+          return (
+            numStr.includes(q) ||
+            String(item.num).includes(q) ||
+            item.en.toLowerCase().includes(q) ||
+            item.ja.toLowerCase().includes(q)
+          );
+        })
+        .sort((a, b) => a.num - b.num);
+
+      els.searchResultCount.textContent = `${filtered.length}件`;
+      els.searchResultsList.innerHTML = '';
+
+      if (filtered.length === 0) {
+        els.searchResultsList.innerHTML = `
+          <div class="py-14 text-center text-xs text-slate-400 dark:text-slate-500 space-y-1">
+            <div class="text-2xl mb-1">🔎</div>
+            <div class="font-bold">該当する単語が見つかりませんでした</div>
+            <div class="jp-wrap">検索キーワードやフィルター条件を変更してみてください</div>
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach(item => {
+        const wrong = isWordWrong(item.id);
+        const mastered = isWordMastered(item.id);
+
+        const card = document.createElement('div');
+        card.className = 'p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2';
+
+        card.innerHTML = `
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                No.${formatWordNum(item.num)}
+              </span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100/70 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 whitespace-nowrap">
+                Part ${item.part}
+              </span>
+              <span class="font-extrabold text-base text-slate-900 dark:text-white truncate">
+                ${escapeHtml(item.en)}
+              </span>
+              <button type="button" data-action="speak"
+                class="px-2 py-0.5 rounded-lg bg-amber-100/80 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 text-xs active:scale-90 transition-all whitespace-nowrap" title="発音を聞く">
+                🔊
+              </button>
+              ${wrong
+                ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 whitespace-nowrap">🔥 要復習</span>`
+                : (mastered ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 whitespace-nowrap">✓ 習得</span>` : '')
+              }
+            </div>
+            <div class="text-xs font-medium text-slate-600 dark:text-slate-300 mt-1 jp-wrap">
+              ${escapeHtml(item.ja)}
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-action="edit" title="編集する"
+              class="p-2.5 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:border-amber-400 active:scale-90 transition-all text-xs font-bold">
+              ✏️
+            </button>
+            <button type="button" data-action="delete" title="削除する"
+              class="p-2.5 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 active:scale-90 transition-all text-xs font-bold">
+              🗑️
+            </button>
+          </div>
+        `;
+
+        const speakBtn = card.querySelector('[data-action="speak"]');
+        speakBtn.addEventListener('click', () => speakEnglishWord(item.en, 1.0, speakBtn));
+
+        card.querySelector('[data-action="edit"]').addEventListener('click', () => openEditModal(item));
+
+        const deleteBtn = card.querySelector('[data-action="delete"]');
+        let deleteArmed = false;
+        deleteBtn.addEventListener('click', () => {
+          if (!deleteArmed) {
+            deleteArmed = true;
+            deleteBtn.textContent = '削除?';
+            deleteBtn.className = 'px-2.5 py-2 rounded-xl bg-rose-500 text-white text-[11px] font-extrabold active:scale-90 transition-all whitespace-nowrap';
+            setTimeout(() => {
+              if (deleteArmed) {
+                deleteArmed = false;
+                deleteBtn.textContent = '🗑️';
+                deleteBtn.className = 'p-2.5 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 active:scale-90 transition-all text-xs font-bold';
+              }
+            }, 2500);
+            return;
+          }
+          state.words = state.words.filter(w => w.id !== item.id);
+          delete state.statsMap[item.id];
+          saveToStorage();
+          renderSearchScreen();
+        });
+
+        els.searchResultsList.appendChild(card);
+      });
+    }
+
+    /**
+     * 個別編集モーダル制御
+     */
+    function openEditModal(item) {
+      state.editingOriginalId = item.id;
+      els.editWordId.value = item.num;
+      els.editWordEn.value = item.en;
+      els.editWordJa.value = item.ja;
+      els.editErrorMsg.classList.add('hidden');
+      els.editWordModal.classList.remove('hidden');
+    }
+
+    function saveEditedWord() {
+      const newNum = parseInt(els.editWordId.value, 10);
+      const newEn = els.editWordEn.value.trim();
+      const newJa = els.editWordJa.value.trim();
+
+      if (!newNum || newNum < 1 || !newEn || !newJa) {
+        els.editErrorMsg.textContent = '番号・英単語・日本語の意味をすべて入力してください。';
+        els.editErrorMsg.classList.remove('hidden');
+        return;
+      }
+
+      if (state.words.some(w => w.id !== state.editingOriginalId && w.num === newNum)) {
+        els.editErrorMsg.textContent = `No.${formatWordNum(newNum)} はすでに別の単語で使用されています。`;
+        els.editErrorMsg.classList.remove('hidden');
+        return;
+      }
+
+      const target = state.words.find(w => w.id === state.editingOriginalId);
+      if (target) {
+        target.num = newNum;
+        target.en = newEn;
+        target.ja = newJa;
+        target.part = getPartNumber(newNum);
+        state.words.sort((a, b) => a.num - b.num);
+        saveToStorage();
+      }
+
+      els.editWordModal.classList.add('hidden');
+      renderSearchScreen();
+    }
+
+    /**
+     * タブ③: 学習統計 ＆ 苦手ワーストランキング描画
+     */
+    function renderStatsScreen() {
+      const totalWords = state.words.length;
+      const masteredWords = state.words.filter(w => isWordMastered(w.id)).length;
+
+      let totalCorrect = 0;
+      let totalWrong = 0;
+      state.words.forEach(w => {
+        const st = state.statsMap[w.id];
+        if (st) {
+          totalCorrect += (st.correctCount || 0);
+          totalWrong += (st.wrongCount || 0);
+        }
+      });
+
+      const totalAttempts = totalCorrect + totalWrong;
+      const accuracyRate = totalAttempts > 0 ? Math.round((totalCorrect / totalAttempts) * 100) : '-';
+      const overallMasteryPct = totalWords > 0 ? Math.round((masteredWords / totalWords) * 100) : 0;
+
+      els.statTotalWords.textContent = totalWords;
+      els.statMasteredWords.textContent = masteredWords;
+      els.statTotalAttempts.textContent = totalAttempts;
+      els.statAccuracyRate.textContent = accuracyRate;
+      els.statOverallMasteryPct.textContent = `${overallMasteryPct}% 完了`;
+
+      const maxWordNum = state.words.reduce((max, w) => Math.max(max, w.num), 1);
+      const maxPart = Math.max(10, getPartNumber(maxWordNum));
+      els.statPartBars.innerHTML = '';
+
+      for (let p = 1; p <= maxPart; p++) {
+        const partWords = state.words.filter(w => w.part === p);
+        const partMastered = partWords.filter(w => isWordMastered(w.id)).length;
+        const pct = partWords.length > 0 ? Math.round((partMastered / partWords.length) * 100) : 0;
+
+        const barRow = document.createElement('div');
+        barRow.className = 'space-y-1';
+        barRow.innerHTML = `
+          <div class="flex items-center justify-between text-[11px] font-bold gap-2">
+            <span class="text-slate-700 dark:text-slate-300 whitespace-nowrap">Part ${p} (${formatWordNum((p - 1) * 100 + 1)}〜${formatWordNum(p * 100)})</span>
+            <span class="text-slate-500 dark:text-slate-400 whitespace-nowrap">${partMastered}/${partWords.length}語 (${pct}%)</span>
+          </div>
+          <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+            <div class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: ${pct}%;"></div>
+          </div>
+        `;
+        els.statPartBars.appendChild(barRow);
+      }
+
+      const worstWords = state.words
+        .map(w => ({ wordObj: w, st: getWordStats(w.id) }))
+        .filter(entry => entry.st.wrongCount > 0)
+        .sort((a, b) => {
+          const diff = b.st.wrongCount - a.st.wrongCount;
+          if (diff !== 0) return diff;
+          return (b.st.isWrong ? 1 : 0) - (a.st.isWrong ? 1 : 0);
+        })
+        .slice(0, 20);
+
+      els.worstRankingCount.textContent = worstWords.length;
+      els.startWorstRankingBtn.disabled = worstWords.length === 0;
+      els.worstRankingList.innerHTML = '';
+
+      if (worstWords.length === 0) {
+        els.worstRankingList.innerHTML = `
+          <div class="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 text-center text-xs text-slate-400 jp-wrap">
+            まだ間違えた単語の記録がありません。<br>テストを進めると、ここに苦手ランキングが自動作成されます！
+          </div>
+        `;
+        return;
+      }
+
+      worstWords.forEach((entry, index) => {
+        const item = entry.wordObj;
+        const wrongNum = entry.st.wrongCount;
+        const rank = index + 1;
+        const badgeStyle = rank === 1
+          ? 'bg-rose-500 text-white'
+          : rank === 2
+            ? 'bg-orange-500 text-white'
+            : rank === 3
+              ? 'bg-amber-500 text-white'
+              : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200';
+
+        const row = document.createElement('div');
+        row.className = 'p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2.5';
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <span class="w-7 h-7 rounded-xl ${badgeStyle} text-xs font-extrabold flex items-center justify-center shrink-0">
+              ${rank}
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-bold text-slate-400 whitespace-nowrap">No.${formatWordNum(item.num)}</span>
+                <span class="font-extrabold text-sm text-slate-900 dark:text-white truncate">${escapeHtml(item.en)}</span>
+              </div>
+              <div class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">${escapeHtml(item.ja)}</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-rose-100 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 whitespace-nowrap">
+              ${wrongNum}回ミス
+            </span>
+            <button type="button" data-action="speak" class="w-8 h-8 rounded-xl bg-amber-100/80 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 text-xs flex items-center justify-center active:scale-90 transition-all shrink-0">
+              🔊
+            </button>
+          </div>
+        `;
+
+        const speakBtn = row.querySelector('[data-action="speak"]');
+        speakBtn.addEventListener('click', () => speakEnglishWord(item.en, 1.0, speakBtn));
+        els.worstRankingList.appendChild(row);
+      });
+    }
+
+    /**
+     * クイズ開始処理
+     */
+    function startQuiz(mode, customList = null) {
+      state.quizMode = mode;
+      let pool = [];
+
+      if (mode === 'part-all') {
+        const partWords = state.words
+          .filter(w => w.part === state.selectedPart)
+          .sort((a, b) => a.num - b.num);
+        pool = state.shuffleOrder ? shuffle(partWords) : partWords;
+        els.quizModeBadge.textContent = `Part ${state.selectedPart} 全問 (${pool.length}問)`;
+      } else if (mode === 'part-20') {
+        const partWords = state.words.filter(w => w.part === state.selectedPart);
+        pool = shuffle(partWords).slice(0, 20);
+        els.quizModeBadge.textContent = `Part ${state.selectedPart} ランダム20`;
+      } else if (mode === 'part-mistakes') {
+        const partMistakes = state.words.filter(w => w.part === state.selectedPart && isWordWrong(w.id));
+        pool = shuffle(partMistakes);
+        els.quizModeBadge.textContent = `🔥 Part ${state.selectedPart} 苦手復習`;
+      } else if (mode === 'all-mistakes') {
+        const allMistakes = state.words.filter(w => isWordWrong(w.id));
+        pool = shuffle(allMistakes);
+        els.quizModeBadge.textContent = `🔥 全パート苦手復習`;
+      } else if (mode === 'worst-ranking') {
+        const worstWords = state.words
+          .map(w => ({ wordObj: w, st: getWordStats(w.id) }))
+          .filter(entry => entry.st.wrongCount > 0)
+          .sort((a, b) => b.st.wrongCount - a.st.wrongCount)
+          .slice(0, 20)
+          .map(entry => entry.wordObj);
+        pool = shuffle(worstWords);
+        els.quizModeBadge.textContent = `⚡ ワーストTOP20特訓`;
+      } else if (mode === 'session-retry' && customList) {
+        pool = shuffle(customList);
+        els.quizModeBadge.textContent = `🔥 ミス再挑戦`;
+      }
+
+      if (pool.length === 0) return;
+
+      state.quizQueue = pool;
+      state.currentIndex = 0;
+      state.score = 0;
+      state.sessionMissed = [];
+
+      switchView('quiz');
+      renderQuestion();
+    }
+
+    /**
+     * 問題描画（英→日 4択）
+     */
+    function renderQuestion() {
+      state.answered = false;
+      const current = state.quizQueue[state.currentIndex];
+      const total = state.quizQueue.length;
+      const st = getWordStats(current.id);
+
+      els.quizProgressText.textContent = `${state.currentIndex + 1} / ${total}`;
+      els.quizProgressBar.style.width = `${Math.max(5, (state.currentIndex / total) * 100)}%`;
+
+      els.feedbackBox.classList.add('hidden');
+      els.nextBtn.classList.add('hidden');
+      els.skipBtn.classList.remove('hidden');
+      els.questionCard.classList.remove('animate-shake');
+
+      els.questionNumberBadge.textContent = `No. ${formatWordNum(current.num)} (Part ${current.part})`;
+      if (st.isWrong) {
+        els.questionMistakeTag.classList.remove('hidden');
+        els.questionMistakeTag.textContent = `🔥 ミス${st.wrongCount}回`;
+      } else {
+        els.questionMistakeTag.classList.add('hidden');
+      }
+
+      els.questionPrompt.textContent = current.en;
+
+      if (state.autoPlay) {
+        speakEnglishWord(current.en, 1.0, els.speakNormalBtn);
+      }
+
+      let otherWords = state.words.filter(w => w.id !== current.id && w.ja !== current.ja);
+      let distractors = shuffle(otherWords).slice(0, 3).map(w => w.ja);
+
+      const fallbackMeanings = ["契約を更新する", "予算を承認する", "設備を点検する", "在庫を補充する"];
+      for (const fb of fallbackMeanings) {
+        if (distractors.length >= 3) break;
+        if (fb !== current.ja && !distractors.includes(fb)) {
+          distractors.push(fb);
+        }
+      }
+
+      const choices = shuffle([
+        { ja: current.ja, isCorrect: true },
+        ...distractors.map(m => ({ ja: m, isCorrect: false }))
+      ]);
+
+      els.optionsContainer.innerHTML = '';
+      choices.forEach((choice, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.correct = choice.isCorrect ? '1' : '0';
+        btn.className = 'option-btn w-full py-4 px-4 rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/60 hover:border-amber-400 active:scale-[0.98] text-left font-bold text-base text-slate-800 dark:text-slate-100 transition-all flex items-center gap-3 shadow-2xs';
+
+        btn.innerHTML = `
+          <span class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300 text-xs font-extrabold flex items-center justify-center shrink-0">
+            ${['A', 'B', 'C', 'D'][idx]}
+          </span>
+          <span class="flex-1 leading-snug jp-wrap">${escapeHtml(choice.ja)}</span>
+        `;
+
+        btn.addEventListener('click', () => handleAnswer(btn, choice.isCorrect));
+        els.optionsContainer.appendChild(btn);
+      });
+    }
+
+    /**
+     * 回答判定＆永続データへのミス記憶・統計加算
+     */
+    function handleAnswer(selectedBtn, isCorrect) {
+      if (state.answered) return;
+      state.answered = true;
+
+      const current = state.quizQueue[state.currentIndex];
+      const st = getWordStats(current.id);
+      const wasWrong = st.isWrong;
+      st.lastStudied = new Date().toISOString();
+
+      if (isCorrect) {
+        state.score++;
+        st.correctCount = (st.correctCount || 0) + 1;
+        st.isWrong = false;
+      } else {
+        state.sessionMissed.push(current);
+        els.questionCard.classList.add('animate-shake');
+        st.wrongCount = (st.wrongCount || 0) + 1;
+        st.isWrong = true;
+      }
+
+      saveToStorage();
+
+      const optionBtns = els.optionsContainer.querySelectorAll('.option-btn');
+      optionBtns.forEach(btn => {
+        btn.disabled = true;
+        const btnIsCorrect = btn.dataset.correct === '1';
+
+        if (btnIsCorrect) {
+          btn.className = 'option-btn w-full py-4 px-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-left font-extrabold text-base text-emerald-800 dark:text-emerald-200 flex items-center gap-3';
+          btn.querySelector('span:first-child').className = 'w-7 h-7 rounded-lg bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center shrink-0';
+          btn.querySelector('span:first-child').textContent = '✓';
+        } else if (btn === selectedBtn && !isCorrect) {
+          btn.className = 'option-btn w-full py-4 px-4 rounded-2xl border-2 border-rose-500 bg-rose-50 dark:bg-rose-950/50 text-left font-extrabold text-base text-rose-800 dark:text-rose-200 flex items-center gap-3';
+          btn.querySelector('span:first-child').className = 'w-7 h-7 rounded-lg bg-rose-500 text-white text-xs font-extrabold flex items-center justify-center shrink-0';
+          btn.querySelector('span:first-child').textContent = '✕';
+        } else {
+          btn.className = 'option-btn w-full py-4 px-4 rounded-2xl border-2 border-slate-100 dark:border-slate-800/60 bg-slate-50/50 dark:bg-slate-900/40 text-left font-bold text-base text-slate-400 dark:text-slate-600 flex items-center gap-3 opacity-60';
+        }
+      });
+
+      els.feedbackBox.classList.remove('hidden');
+      if (isCorrect) {
+        els.feedbackBox.className = 'p-3.5 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 text-sm animate-pop';
+        els.feedbackStatus.textContent = '⭕ 正解！';
+        els.feedbackMistakeNote.textContent = wasWrong ? '✨ 苦手リストから解除！' : '習得済みに記録';
+      } else {
+        els.feedbackBox.className = 'p-3.5 rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/90 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200 text-sm animate-pop';
+        els.feedbackStatus.textContent = selectedBtn ? '❌ 不正解' : '⏭ スキップ';
+        els.feedbackMistakeNote.textContent = '🔥 苦手リストに記憶しました';
+      }
+      els.feedbackWordPair.textContent = `No.${formatWordNum(current.num)}  ${current.en} ＝ ${current.ja}`;
+
+      els.skipBtn.classList.add('hidden');
+      els.nextBtn.classList.remove('hidden');
+      els.nextBtn.textContent = (state.currentIndex + 1 >= state.quizQueue.length)
+        ? '結果を見る →'
+        : '次の問題へ →';
+    }
+
+    function goNext() {
+      if (state.currentIndex + 1 < state.quizQueue.length) {
+        state.currentIndex++;
+        renderQuestion();
+      } else {
+        els.quizProgressBar.style.width = '100%';
+        renderResult();
+      }
+    }
+
+    /**
+     * 結果画面の描画
+     */
+    function renderResult() {
+      switchView('result');
+
+      const total = state.quizQueue.length;
+      const score = state.score;
+      const pct = Math.round((score / total) * 100);
+
+      els.resultScore.textContent = score;
+      els.resultTotal.textContent = total;
+      els.resultPercentage.textContent = `正答率 ${pct}%`;
+
+      if (state.sessionMissed.length > 0) {
+        els.missedSection.classList.remove('hidden');
+        els.perfectSection.classList.add('hidden');
+        els.reviewSessionMissedBtn.classList.remove('hidden');
+        els.missedCount.textContent = state.sessionMissed.length;
+
+        els.missedList.innerHTML = '';
+        state.sessionMissed.forEach(item => {
+          const row = document.createElement('div');
+          row.className = 'p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between gap-2';
+          row.innerHTML = `
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-500 whitespace-nowrap">No.${formatWordNum(item.num)}</span>
+                <span class="font-extrabold text-sm text-slate-900 dark:text-white truncate">${escapeHtml(item.en)}</span>
+              </div>
+              <div class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">${escapeHtml(item.ja)}</div>
+            </div>
+            <button type="button" class="speak-item-btn w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 active:scale-90 transition-all" title="発音を聞く">
+              🔊
+            </button>
+          `;
+          const speakBtn = row.querySelector('.speak-item-btn');
+          speakBtn.addEventListener('click', () => speakEnglishWord(item.en, 1.0, speakBtn));
+          els.missedList.appendChild(row);
+        });
+      } else {
+        els.missedSection.classList.add('hidden');
+        els.perfectSection.classList.remove('hidden');
+        els.reviewSessionMissedBtn.classList.add('hidden');
+      }
+    }
+
+    /**
+     * カメラOCR処理（Tesseract.js・処理後に画像メモリ即時解放）
+     */
+    async function processOcrImage(file) {
+      if (!file) return;
+
+      const imageUrl = URL.createObjectURL(file);
+      els.ocrPreviewImg.src = imageUrl;
+      els.ocrPreviewWrapper.classList.remove('hidden');
+
+      els.ocrStatusBox.classList.remove('hidden');
+      els.ocrStatusText.textContent = 'OCRエンジン準備中（初回のみ数秒かかります）...';
+      els.ocrProgressPct.textContent = '5%';
+      els.ocrProgressBar.style.width = '5%';
+
+      try {
+        const worker = await Tesseract.createWorker(['eng', 'jpn'], 1, {
+          logger: m => {
+            if (m.status === 'recognizing text') {
+              const pct = Math.round(m.progress * 100);
+              els.ocrStatusText.textContent = '画像から単語を読み取り中...';
+              els.ocrProgressPct.textContent = `${pct}%`;
+              els.ocrProgressBar.style.width = `${pct}%`;
+            }
+          }
+        });
+
+        const { data: { text } } = await worker.recognize(file);
+        await worker.terminate();
+        URL.revokeObjectURL(imageUrl);
+
+        els.ocrStatusText.textContent = '✅ 読み取り完了！下のテキスト欄を確認・修正してください';
+        els.ocrProgressPct.textContent = '100%';
+        els.ocrProgressBar.style.width = '100%';
+
+        const cleanedLines = parseOcrRawText(text);
+        const existingVal = els.importTextarea.value.trim();
+        els.importTextarea.value = existingVal
+          ? `${existingVal}\n${cleanedLines}`
+          : cleanedLines;
+      } catch (err) {
+        console.error('OCR Error:', err);
+        URL.revokeObjectURL(imageUrl);
+        els.ocrStatusText.textContent = '⚠️ 読み取りに失敗しました。明るい場所で再撮影するかテキスト貼付をお試しください。';
+      }
+    }
+
+    function parseOcrRawText(rawText) {
+      const lines = rawText.split('\n').map(l => l.trim()).filter(l => l.length >= 2);
+      const results = [];
+
+      for (const line of lines) {
+        const matchWithNum = line.match(/^(\d{1,4})\s+([a-zA-Z\-']+)\s+(.+)$/);
+        if (matchWithNum) {
+          results.push(`${matchWithNum[1]}, ${matchWithNum[2]}, ${matchWithNum[3].trim()}`);
+          continue;
+        }
+        const matchWordAndJa = line.match(/^([a-zA-Z\-']{2,})\s+([^\x00-\x7F].+)$/);
+        if (matchWordAndJa) {
+          results.push(`${matchWordAndJa[1]}, ${matchWordAndJa[2].trim()}`);
+          continue;
+        }
+        const onlyEng = line.match(/^([a-zA-Z\-']{2,})$/);
+        if (onlyEng) {
+          results.push(`${onlyEng[1]}, `);
+        } else if (results.length > 0 && results[results.length - 1].endsWith(', ')) {
+          results[results.length - 1] += line;
+        }
+      }
+      return results.length > 0 ? results.join('\n') : rawText;
+    }
+
+    /**
+     * 追加モーダル制御
+     */
+    function openAddModal() {
+      els.importErrorMsg.classList.add('hidden');
+      const maxNum = state.words.reduce((max, w) => Math.max(max, w.num), 0);
+      els.startNumberInput.value = maxNum + 1;
+      updateTargetPartPreview();
+      els.addModal.classList.remove('hidden');
+    }
+
+    function updateTargetPartPreview() {
+      const num = parseInt(els.startNumberInput.value, 10) || 1;
+      const part = getPartNumber(num);
+      els.targetPartPreview.textContent = `→ Part ${part} (${formatWordNum((part - 1) * 100 + 1)}〜)`;
+    }
+
+    function saveImportedWords() {
+      const raw = els.importTextarea.value.trim();
+      if (!raw) {
+        els.importErrorMsg.textContent = '単語データを入力またはカメラで読み取ってください。';
+        els.importErrorMsg.classList.remove('hidden');
+        return;
+      }
+
+      let nextNum = Math.max(1, parseInt(els.startNumberInput.value, 10) || 1);
+      const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+      let addedCount = 0;
+
+      for (const line of lines) {
+        const parts = line.split(/[,，\t]/).map(p => p.trim()).filter(Boolean);
+        let num = nextNum;
+        let en = '';
+        let ja = '';
+
+        if (parts.length >= 3 && /^\d+$/.test(parts[0])) {
+          num = parseInt(parts[0], 10);
+          en = parts[1];
+          ja = parts.slice(2).join('、');
+          nextNum = num + 1;
+        } else if (parts.length >= 2) {
+          en = parts[0];
+          ja = parts.slice(1).join('、');
+          nextNum++;
+        } else {
+          const spaceMatch = line.match(/^([a-zA-Z\-']+)\s+(.+)$/);
+          if (spaceMatch) {
+            en = spaceMatch[1];
+            ja = spaceMatch[2].trim();
+            nextNum++;
+          }
+        }
+
+        if (en && ja) {
+          const existingIdx = state.words.findIndex(w => w.num === num);
+          const id = existingIdx >= 0 ? state.words[existingIdx].id : num;
+          const newEntry = {
+            id,
+            num,
+            en,
+            ja,
+            part: getPartNumber(num)
+          };
+          if (existingIdx >= 0) {
+            state.words[existingIdx] = newEntry;
+          } else {
+            state.words.push(newEntry);
+          }
+          addedCount++;
+        }
+      }
+
+      if (addedCount === 0) {
+        els.importErrorMsg.textContent = '「英単語, 日本語訳」の形式で1語以上入力してください。';
+        els.importErrorMsg.classList.remove('hidden');
+        return;
+      }
+
+      state.words.sort((a, b) => a.num - b.num);
+      const firstAddedNum = Math.max(1, parseInt(els.startNumberInput.value, 10) || 1);
+      state.selectedPart = getPartNumber(firstAddedNum);
+
+      saveToStorage();
+      els.importTextarea.value = '';
+      els.ocrPreviewWrapper.classList.add('hidden');
+      els.ocrStatusBox.classList.add('hidden');
+      els.addModal.classList.add('hidden');
+
+      switchView(state.activeTab);
+    }
+
+    /**
+     * アプリアイコンPNGダウンロード / バックアップJSON書き出し・読み込み
+     */
+    function downloadAppIconPng() {
+      if (!generatedIcon512DataUrl) initAppIcons();
+      const a = document.createElement('a');
+      a.href = generatedIcon512DataUrl;
+      a.download = 'toeic_vocab_icon.png';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showDataToast('アイコン画像（toeic_vocab_icon.png）を保存しました！');
+    }
+
+    function exportJsonBackup() {
+      const dataStr = JSON.stringify({
+        app: 'TOEIC_Vocab_Collection',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        words: state.words,
+        statsMap: state.statsMap
+      }, null, 2);
+
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `toeic_vocab_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showDataToast('バックアップファイルを書き出しました！');
+    }
+
+    function importJsonBackup(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed.words)) {
+            state.words = parsed.words.map(normalizeWordItem).filter(w => w.en && w.ja);
+            if (parsed.statsMap && typeof parsed.statsMap === 'object') {
+              state.statsMap = parsed.statsMap;
+            }
+            saveToStorage();
+            switchView(state.activeTab);
+            showDataToast(`${state.words.length}語のデータを復元しました！`);
+          }
+        } catch (err) {
+          showDataToast('ファイルの読み込みに失敗しました');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function showDataToast(msg) {
+      els.dataToastMsg.textContent = msg;
+      els.dataToastMsg.classList.remove('hidden');
+      setTimeout(() => els.dataToastMsg.classList.add('hidden'), 3500);
+    }
+
+    // ==========================================
+    // イベントリスナー登録
+    // ==========================================
+    els.navTabHome.addEventListener('click', () => switchView('home'));
+    els.navTabSearch.addEventListener('click', () => switchView('search'));
+    els.navTabStats.addEventListener('click', () => switchView('stats'));
+
+    els.jumpSearchPartBtn.addEventListener('click', () => {
+      state.searchPartFilter = String(state.selectedPart);
+      state.searchQuery = '';
+      els.searchInput.value = '';
+      switchView('search');
+    });
+
+    els.searchInput.addEventListener('input', e => {
+      state.searchQuery = e.target.value;
+      renderSearchScreen();
+    });
+    els.clearSearchBtn.addEventListener('click', () => {
+      state.searchQuery = '';
+      els.searchInput.value = '';
+      renderSearchScreen();
+    });
+    els.searchPartFilter.addEventListener('change', e => {
+      state.searchPartFilter = e.target.value;
+      renderSearchScreen();
+    });
+    els.searchMistakeOnlyBtn.addEventListener('click', () => {
+      state.searchMistakeOnly = !state.searchMistakeOnly;
+      renderSearchScreen();
+    });
+
+    els.closeEditModalBtn.addEventListener('click', () => els.editWordModal.classList.add('hidden'));
+    els.cancelEditModalBtn.addEventListener('click', () => els.editWordModal.classList.add('hidden'));
+    els.saveEditWordBtn.addEventListener('click', saveEditedWord);
+
+    els.startWorstRankingBtn.addEventListener('click', () => startQuiz('worst-ranking'));
+
+    els.headerAccentBtn.addEventListener('click', toggleAccent);
+    els.accentUsBtn.addEventListener('click', () => { if (state.lang !== 'en-US') toggleAccent(); });
+    els.accentUkBtn.addEventListener('click', () => { if (state.lang !== 'en-GB') toggleAccent(); });
+    els.autoSpeakToggleBtn.addEventListener('click', toggleAutoSpeak);
+    els.quizAccentBtn.addEventListener('click', toggleAccent);
+    els.quizAutoSpeakBtn.addEventListener('click', toggleAutoSpeak);
+
+    els.speakNormalBtn.addEventListener('click', () => {
+      const current = state.quizQueue[state.currentIndex];
+      if (current) speakEnglishWord(current.en, 1.0, els.speakNormalBtn);
+    });
+    els.speakSlowBtn.addEventListener('click', () => {
+      const current = state.quizQueue[state.currentIndex];
+      if (current) speakEnglishWord(current.en, 0.72, els.speakSlowBtn);
+    });
+
+    els.orderToggleBtn.addEventListener('click', () => {
+      state.shuffleOrder = !state.shuffleOrder;
+      renderHome();
+    });
+    els.startPartAllBtn.addEventListener('click', () => startQuiz('part-all'));
+    els.startPartRandom20Btn.addEventListener('click', () => startQuiz('part-20'));
+    els.startPartMistakesBtn.addEventListener('click', () => startQuiz('part-mistakes'));
+    els.startAllMistakesBtn.addEventListener('click', () => startQuiz('all-mistakes'));
+
+    els.skipBtn.addEventListener('click', () => handleAnswer(null, false));
+    els.nextBtn.addEventListener('click', goNext);
+    els.quitQuizBtn.addEventListener('click', () => {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      switchView(state.activeTab);
+    });
+    els.reviewSessionMissedBtn.addEventListener('click', () => startQuiz('session-retry', state.sessionMissed));
+    els.backHomeBtn.addEventListener('click', () => switchView('home'));
+
+    els.openAddModalBtn.addEventListener('click', openAddModal);
+    els.closeAddModalBtn.addEventListener('click', () => els.addModal.classList.add('hidden'));
+    els.cancelAddModalBtn.addEventListener('click', () => els.addModal.classList.add('hidden'));
+    els.startNumberInput.addEventListener('input', updateTargetPartPreview);
+    els.saveImportedWordsBtn.addEventListener('click', saveImportedWords);
+
+    els.tabCameraBtn.addEventListener('click', () => {
+      els.tabCameraBtn.className = 'py-2 rounded-lg bg-white dark:bg-slate-700 text-xs font-extrabold text-amber-600 dark:text-amber-400 shadow-2xs transition-all whitespace-nowrap';
+      els.tabPasteBtn.className = 'py-2 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 transition-all whitespace-nowrap';
+      els.panelCamera.classList.remove('hidden');
+      els.panelPaste.classList.add('hidden');
+    });
+
+    els.tabPasteBtn.addEventListener('click', () => {
+      els.tabPasteBtn.className = 'py-2 rounded-lg bg-white dark:bg-slate-700 text-xs font-extrabold text-amber-600 dark:text-amber-400 shadow-2xs transition-all whitespace-nowrap';
+      els.tabCameraBtn.className = 'py-2 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 transition-all whitespace-nowrap';
+      els.panelPaste.classList.remove('hidden');
+      els.panelCamera.classList.add('hidden');
+    });
+
+    els.cameraInput.addEventListener('change', e => processOcrImage(e.target.files[0]));
+    els.galleryInput.addEventListener('change', e => processOcrImage(e.target.files[0]));
+
+    els.openDataModalBtn.addEventListener('click', () => {
+      state.confirmResetArmed = false;
+      els.resetAllDataBtn.textContent = '学習履歴・全データを初期化する';
+      els.dataModal.classList.remove('hidden');
+    });
+    els.closeDataModalBtn.addEventListener('click', () => els.dataModal.classList.add('hidden'));
+    els.downloadIconPngBtn.addEventListener('click', downloadAppIconPng);
+    els.exportJsonBtn.addEventListener('click', exportJsonBackup);
+    els.importJsonInput.addEventListener('change', e => importJsonBackup(e.target.files[0]));
+
+    els.clearSampleBtn.addEventListener('click', () => {
+      INITIAL_SAMPLE_WORDS.forEach(sample => {
+        const idx = state.words.findIndex(w => w.num === sample.num);
+        if (idx >= 0) {
+          state.words[idx] = { ...sample };
+        } else {
+          state.words.push({ ...sample });
+        }
+      });
+      state.words.sort((a, b) => a.num - b.num);
+      saveToStorage();
+      switchView(state.activeTab);
+      showDataToast('サンプル単語（1〜20番）を再投入しました！');
+    });
+
+    els.resetAllDataBtn.addEventListener('click', () => {
+      if (!state.confirmResetArmed) {
+        state.confirmResetArmed = true;
+        els.resetAllDataBtn.textContent = '⚠️ 本当に初期化しますか？（もう一度タップで実行）';
+        return;
+      }
+      state.words = JSON.parse(JSON.stringify(INITIAL_SAMPLE_WORDS));
+      state.statsMap = {};
+      state.selectedPart = 1;
+      state.confirmResetArmed = false;
+      els.resetAllDataBtn.textContent = '学習履歴・全データを初期化する';
+      saveToStorage();
+      switchView(state.activeTab);
+      showDataToast('学習履歴・データを初期状態にリセットしました');
+    });
+
+    // アプリ起動
+    initAppIcons();
+    loadFromStorage();
+    switchView('home');
+  </script>
+</body>
+</html>
