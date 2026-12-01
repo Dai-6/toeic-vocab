@@ -11,8 +11,6 @@
   <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="180x180" href="" />
   <link id="favicon-link" rel="icon" type="image/png" sizes="180x180" href="" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- クライアントサイドOCR用 Tesseract.js -->
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'media',
@@ -88,7 +86,7 @@
     <header class="px-3.5 pt-safe-header pb-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 sticky top-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md z-30">
       <div class="flex items-center gap-2 shrink-0">
         <h1 class="text-base font-extrabold tracking-tight leading-none whitespace-nowrap text-slate-900 dark:text-white">
-          金フレ単語集
+          TOEIC単語集
         </h1>
         <span class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded-md whitespace-nowrap">
           ● 保存済
@@ -491,7 +489,7 @@
     </nav>
 
     <!-- ========================================== -->
-    <!-- モーダルA: カメラOCR＆一括単語追加モーダル    -->
+    <!-- モーダルA: カメラテキストスキャン＆一括追加     -->
     <!-- ========================================== -->
     <div id="add-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/70 backdrop-blur-xs">
       <div class="w-full max-w-[480px] bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl p-4 shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800 flex flex-col max-h-[90vh] animate-pop">
@@ -505,53 +503,26 @@
           </button>
         </div>
 
-        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 my-2.5">
-          <button type="button" id="tab-camera-btn"
-            class="py-1.5 rounded-lg bg-white dark:bg-slate-700 text-xs font-extrabold text-amber-600 dark:text-amber-400 shadow-2xs transition-all whitespace-nowrap">
-            📷 カメラ撮影 / 画像OCR
-          </button>
-          <button type="button" id="tab-paste-btn"
-            class="py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 transition-all whitespace-nowrap">
-            ✍️ 手動入力・一括貼付
-          </button>
-        </div>
-
-        <div class="flex-1 overflow-y-auto space-y-2.5 pr-0.5">
-          <div id="panel-camera" class="space-y-2.5">
-            <div class="p-3 rounded-2xl border-2 border-dashed border-amber-400/70 bg-amber-50/40 dark:bg-amber-950/20 text-center space-y-2">
-              <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed jp-wrap">
-                単語帳のページを撮影すると、端末内で文字を自動認識（OCR）します。
-              </p>
-
-              <div class="grid grid-cols-2 gap-2">
-                <label class="cursor-pointer py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-extrabold text-xs shadow-sm flex items-center justify-center gap-1 transition-all whitespace-nowrap">
-                  <span>📸 カメラ起動</span>
-                  <input type="file" id="camera-input" accept="image/*" capture="environment" class="hidden" />
-                </label>
-                <label class="cursor-pointer py-2.5 px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 active:scale-95 text-slate-700 dark:text-slate-200 font-extrabold text-xs flex items-center justify-center gap-1 transition-all whitespace-nowrap">
-                  <span>🖼️ 写真選択</span>
-                  <input type="file" id="gallery-input" accept="image/*" class="hidden" />
-                </label>
-              </div>
+        <div class="flex-1 overflow-y-auto space-y-2.5 pr-0.5 mt-2.5">
+          <div class="p-3 rounded-2xl border border-amber-300/80 dark:border-amber-800/60 bg-amber-50/60 dark:bg-amber-950/20 space-y-2">
+            <div class="text-xs font-extrabold text-amber-800 dark:text-amber-300 flex items-center gap-1">
+              <span>📷 iPhoneカメラで一括読み取りする方法</span>
             </div>
-
-            <div id="ocr-status-box" class="hidden p-3 rounded-xl bg-slate-100 dark:bg-slate-800 space-y-1.5">
-              <div class="flex items-center justify-between text-xs font-bold gap-2">
-                <span id="ocr-status-text" class="text-amber-600 dark:text-amber-400 jp-wrap">画像を解析中...</span>
-                <span id="ocr-progress-pct" class="whitespace-nowrap shrink-0">0%</span>
-              </div>
-              <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                <div id="ocr-progress-bar" class="h-full bg-amber-500 transition-all duration-200" style="width: 0%;"></div>
-              </div>
+            <ol class="text-[11px] text-slate-700 dark:text-slate-300 space-y-1 list-decimal list-inside leading-relaxed jp-wrap">
+              <li>下の入力枠を<strong>2回タップ</strong>してメニューを出す</li>
+              <li><strong>「テキストをスキャン」</strong>を選び単語帳にカメラを向ける</li>
+              <li>「挿入」を押すと、カンマなしでも自動で英日ペアに整形！</li>
+            </ol>
+            <div class="grid grid-cols-2 gap-2 pt-0.5">
+              <button type="button" id="focus-scan-btn"
+                class="py-2 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-extrabold text-xs shadow-xs transition-all whitespace-nowrap">
+                ✍️ 入力枠にカーソル
+              </button>
+              <button type="button" id="paste-clipboard-btn"
+                class="py-2 px-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 active:scale-95 text-slate-700 dark:text-slate-200 font-extrabold text-xs transition-all whitespace-nowrap">
+                📋 コピー内容を貼付
+              </button>
             </div>
-
-            <div id="ocr-preview-wrapper" class="hidden">
-              <img id="ocr-preview-img" src="" alt="撮影プレビュー" class="w-full max-h-32 object-contain rounded-xl border border-slate-200 dark:border-slate-700 bg-black/5" />
-            </div>
-          </div>
-
-          <div id="panel-paste" class="hidden p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-600 dark:text-slate-300 space-y-1">
-            <div class="font-bold jp-wrap">💡 「英単語, 日本語訳」または「番号, 英単語, 日本語訳」形式で1行ずつ入力</div>
           </div>
 
           <div class="space-y-1.5 pt-0.5">
@@ -568,9 +539,9 @@
               </div>
             </div>
 
-            <textarea id="import-textarea" rows="5"
+            <textarea id="import-textarea" rows="6"
               class="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-500 resize-none"
-              placeholder="読み取った単語がここに入ります（保存前に手動修正OK）&#10;例:&#10;discrepancy, 食い違い・不一致&#10;expedite, 促進する"></textarea>
+              placeholder="ここを2回タップ→「テキストをスキャン」またはペースト&#10;（カンマなし・英語と日本語が別々の行でもOK）&#10;例:&#10;discrepancy&#10;食い違い・不一致"></textarea>
             <p id="import-error-msg" class="hidden text-xs font-bold text-rose-500 jp-wrap"></p>
           </div>
         </div>
@@ -1007,18 +978,8 @@
       addModal: document.getElementById('add-modal'),
       closeAddModalBtn: document.getElementById('close-add-modal-btn'),
       cancelAddModalBtn: document.getElementById('cancel-add-modal-btn'),
-      tabCameraBtn: document.getElementById('tab-camera-btn'),
-      tabPasteBtn: document.getElementById('tab-paste-btn'),
-      panelCamera: document.getElementById('panel-camera'),
-      panelPaste: document.getElementById('panel-paste'),
-      cameraInput: document.getElementById('camera-input'),
-      galleryInput: document.getElementById('gallery-input'),
-      ocrStatusBox: document.getElementById('ocr-status-box'),
-      ocrStatusText: document.getElementById('ocr-status-text'),
-      ocrProgressPct: document.getElementById('ocr-progress-pct'),
-      ocrProgressBar: document.getElementById('ocr-progress-bar'),
-      ocrPreviewWrapper: document.getElementById('ocr-preview-wrapper'),
-      ocrPreviewImg: document.getElementById('ocr-preview-img'),
+      focusScanBtn: document.getElementById('focus-scan-btn'),
+      pasteClipboardBtn: document.getElementById('paste-clipboard-btn'),
       startNumberInput: document.getElementById('start-number-input'),
       targetPartPreview: document.getElementById('target-part-preview'),
       importTextarea: document.getElementById('import-textarea'),
@@ -1922,75 +1883,6 @@
       }
     }
 
-    async function processOcrImage(file) {
-      if (!file) return;
-
-      const imageUrl = URL.createObjectURL(file);
-      els.ocrPreviewImg.src = imageUrl;
-      els.ocrPreviewWrapper.classList.remove('hidden');
-
-      els.ocrStatusBox.classList.remove('hidden');
-      els.ocrStatusText.textContent = 'OCRエンジン準備中（初回のみ数秒かかります）...';
-      els.ocrProgressPct.textContent = '5%';
-      els.ocrProgressBar.style.width = '5%';
-
-      try {
-        const worker = await Tesseract.createWorker(['eng', 'jpn'], 1, {
-          logger: m => {
-            if (m.status === 'recognizing text') {
-              const pct = Math.round(m.progress * 100);
-              els.ocrStatusText.textContent = '画像から単語を読み取り中...';
-              els.ocrProgressPct.textContent = `${pct}%`;
-              els.ocrProgressBar.style.width = `${pct}%`;
-            }
-          }
-        });
-
-        const { data: { text } } = await worker.recognize(file);
-        await worker.terminate();
-        URL.revokeObjectURL(imageUrl);
-
-        els.ocrStatusText.textContent = '✅ 読み取り完了！下のテキスト欄を確認・修正してください';
-        els.ocrProgressPct.textContent = '100%';
-        els.ocrProgressBar.style.width = '100%';
-
-        const cleanedLines = parseOcrRawText(text);
-        const existingVal = els.importTextarea.value.trim();
-        els.importTextarea.value = existingVal
-          ? `${existingVal}\n${cleanedLines}`
-          : cleanedLines;
-      } catch (err) {
-        console.error('OCR Error:', err);
-        URL.revokeObjectURL(imageUrl);
-        els.ocrStatusText.textContent = '⚠️ 読み取りに失敗しました。明るい場所で再撮影するかテキスト貼付をお試しください。';
-      }
-    }
-
-    function parseOcrRawText(rawText) {
-      const lines = rawText.split('\n').map(l => l.trim()).filter(l => l.length >= 2);
-      const results = [];
-
-      for (const line of lines) {
-        const matchWithNum = line.match(/^(\d{1,4})\s+([a-zA-Z\-']+)\s+(.+)$/);
-        if (matchWithNum) {
-          results.push(`${matchWithNum[1]}, ${matchWithNum[2]}, ${matchWithNum[3].trim()}`);
-          continue;
-        }
-        const matchWordAndJa = line.match(/^([a-zA-Z\-']{2,})\s+([^\x00-\x7F].+)$/);
-        if (matchWordAndJa) {
-          results.push(`${matchWordAndJa[1]}, ${matchWordAndJa[2].trim()}`);
-          continue;
-        }
-        const onlyEng = line.match(/^([a-zA-Z\-']{2,})$/);
-        if (onlyEng) {
-          results.push(`${onlyEng[1]}, `);
-        } else if (results.length > 0 && results[results.length - 1].endsWith(', ')) {
-          results[results.length - 1] += line;
-        }
-      }
-      return results.length > 0 ? results.join('\n') : rawText;
-    }
-
     function openAddModal() {
       els.importErrorMsg.classList.add('hidden');
       const maxNum = state.words.reduce((max, w) => Math.max(max, w.num), 0);
@@ -2008,7 +1900,7 @@
     function saveImportedWords() {
       const raw = els.importTextarea.value.trim();
       if (!raw) {
-        els.importErrorMsg.textContent = '単語データを入力またはカメラで読み取ってください。';
+        els.importErrorMsg.textContent = '単語データを入力または貼り付けてください。';
         els.importErrorMsg.classList.remove('hidden');
         return;
       }
@@ -2016,52 +1908,62 @@
       let nextNum = Math.max(1, parseInt(els.startNumberInput.value, 10) || 1);
       const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
       let addedCount = 0;
+      let pendingEn = '';
+
+      const registerPair = (numVal, enVal, jaVal) => {
+        if (!enVal || !jaVal) return;
+        const existingIdx = state.words.findIndex(w => w.num === numVal);
+        const id = existingIdx >= 0 ? state.words[existingIdx].id : numVal;
+        const newEntry = {
+          id,
+          num: numVal,
+          en: enVal,
+          ja: jaVal,
+          part: getPartNumber(numVal)
+        };
+        if (existingIdx >= 0) {
+          state.words[existingIdx] = newEntry;
+        } else {
+          state.words.push(newEntry);
+        }
+        addedCount++;
+      };
 
       for (const line of lines) {
-        const parts = line.split(/[,，\t]/).map(p => p.trim()).filter(Boolean);
-        let num = nextNum;
-        let en = '';
-        let ja = '';
-
-        if (parts.length >= 3 && /^\d+$/.test(parts[0])) {
-          num = parseInt(parts[0], 10);
-          en = parts[1];
-          ja = parts.slice(2).join('、');
-          nextNum = num + 1;
-        } else if (parts.length >= 2) {
-          en = parts[0];
-          ja = parts.slice(1).join('、');
-          nextNum++;
-        } else {
-          const spaceMatch = line.match(/^([a-zA-Z\-']+)\s+(.+)$/);
-          if (spaceMatch) {
-            en = spaceMatch[1];
-            ja = spaceMatch[2].trim();
-            nextNum++;
-          }
+        let cleanLine = line;
+        const leadingNumMatch = cleanLine.match(/^(\d{1,4})[\s.,、．]+(.+)$/);
+        if (leadingNumMatch) {
+          nextNum = parseInt(leadingNumMatch[1], 10);
+          cleanLine = leadingNumMatch[2].trim();
         }
 
-        if (en && ja) {
-          const existingIdx = state.words.findIndex(w => w.num === num);
-          const id = existingIdx >= 0 ? state.words[existingIdx].id : num;
-          const newEntry = {
-            id,
-            num,
-            en,
-            ja,
-            part: getPartNumber(num)
-          };
-          if (existingIdx >= 0) {
-            state.words[existingIdx] = newEntry;
-          } else {
-            state.words.push(newEntry);
-          }
-          addedCount++;
+        const parts = cleanLine.split(/[,，\t]/).map(p => p.trim()).filter(Boolean);
+        if (parts.length >= 2) {
+          pendingEn = '';
+          registerPair(nextNum++, parts[0], parts.slice(1).join('、'));
+          continue;
+        }
+
+        const inlineMatch = cleanLine.match(/^([a-zA-Z][a-zA-Z\s\-']*?[a-zA-Z])\s+([^\x00-\x7F].+)$/);
+        if (inlineMatch) {
+          pendingEn = '';
+          registerPair(nextNum++, inlineMatch[1].trim(), inlineMatch[2].trim());
+          continue;
+        }
+
+        if (/^[a-zA-Z][a-zA-Z\s\-']*$/.test(cleanLine)) {
+          pendingEn = cleanLine;
+          continue;
+        }
+
+        if (pendingEn && /[^\x00-\x7F]/.test(cleanLine)) {
+          registerPair(nextNum++, pendingEn, cleanLine);
+          pendingEn = '';
         }
       }
 
       if (addedCount === 0) {
-        els.importErrorMsg.textContent = '「英単語, 日本語訳」の形式で1語以上入力してください。';
+        els.importErrorMsg.textContent = '英単語と日本語訳のペアが認識できませんでした。内容を確認してください。';
         els.importErrorMsg.classList.remove('hidden');
         return;
       }
@@ -2072,8 +1974,6 @@
 
       saveToStorage();
       els.importTextarea.value = '';
-      els.ocrPreviewWrapper.classList.add('hidden');
-      els.ocrStatusBox.classList.add('hidden');
       els.addModal.classList.add('hidden');
 
       switchView(state.activeTab);
@@ -2216,22 +2116,24 @@
     els.startNumberInput.addEventListener('input', updateTargetPartPreview);
     els.saveImportedWordsBtn.addEventListener('click', saveImportedWords);
 
-    els.tabCameraBtn.addEventListener('click', () => {
-      els.tabCameraBtn.className = 'py-1.5 rounded-lg bg-white dark:bg-slate-700 text-xs font-extrabold text-amber-600 dark:text-amber-400 shadow-2xs transition-all whitespace-nowrap';
-      els.tabPasteBtn.className = 'py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 transition-all whitespace-nowrap';
-      els.panelCamera.classList.remove('hidden');
-      els.panelPaste.classList.add('hidden');
+    els.focusScanBtn.addEventListener('click', () => {
+      els.importTextarea.focus();
     });
 
-    els.tabPasteBtn.addEventListener('click', () => {
-      els.tabPasteBtn.className = 'py-1.5 rounded-lg bg-white dark:bg-slate-700 text-xs font-extrabold text-amber-600 dark:text-amber-400 shadow-2xs transition-all whitespace-nowrap';
-      els.tabCameraBtn.className = 'py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 transition-all whitespace-nowrap';
-      els.panelPaste.classList.remove('hidden');
-      els.panelCamera.classList.add('hidden');
+    els.pasteClipboardBtn.addEventListener('click', async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          const cur = els.importTextarea.value.trim();
+          els.importTextarea.value = cur ? `${cur}\n${text}` : text;
+          els.importErrorMsg.classList.add('hidden');
+        }
+      } catch (err) {
+        els.importTextarea.focus();
+        els.importErrorMsg.textContent = '下の枠内をタップして「ペースト」を選んでください。';
+        els.importErrorMsg.classList.remove('hidden');
+      }
     });
-
-    els.cameraInput.addEventListener('change', e => processOcrImage(e.target.files[0]));
-    els.galleryInput.addEventListener('change', e => processOcrImage(e.target.files[0]));
 
     els.openDataModalBtn.addEventListener('click', () => {
       state.confirmResetArmed = false;
