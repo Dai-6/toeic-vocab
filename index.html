@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="TOEIC単語集" />
   <meta name="theme-color" content="#0F172A" />
-  <title>TOEIC単語集</title>
+  <title>金フレ単語集</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="180x180" href="" />
   <link id="favicon-link" rel="icon" type="image/png" sizes="180x180" href="" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -79,10 +79,10 @@
     }
   </style>
 </head>
-<body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased min-h-[100dvh] flex justify-center">
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased h-[100dvh] overflow-hidden flex justify-center">
 
   <!-- スマホ最適化メインコンテナ -->
-  <div id="app" class="w-full max-w-[480px] min-h-[100dvh] bg-white dark:bg-slate-900 shadow-xl flex flex-col relative overflow-x-hidden">
+  <div id="app" class="w-full max-w-[480px] h-[100dvh] bg-white dark:bg-slate-900 shadow-xl flex flex-col relative overflow-hidden">
 
     <!-- 共通ヘッダー（セーフエリア対応で上部ボタンを押しやすく配置） -->
     <header class="px-3.5 pt-safe-header pb-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 sticky top-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md z-30">
@@ -235,7 +235,7 @@
     <!-- ========================================== -->
     <!-- タブ②: 全単語 検索・編集・削除画面          -->
     <!-- ========================================== -->
-    <section id="screen-search" class="hidden flex-1 px-3.5 pt-3 pb-24 flex flex-col gap-2.5 animate-pop">
+    <section id="screen-search" class="hidden flex-1 px-3.5 pt-3 pb-20 flex flex-col gap-2.5 overflow-hidden animate-pop">
       <div class="relative">
         <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
         <input type="text" id="search-input"
@@ -272,7 +272,7 @@
     <!-- ========================================== -->
     <!-- タブ③: 学習統計 ＆ 苦手ワーストランキング    -->
     <!-- ========================================== -->
-    <section id="screen-stats" class="hidden flex-1 px-3.5 pt-3 pb-24 flex flex-col gap-3 animate-pop">
+    <section id="screen-stats" class="hidden flex-1 px-3.5 pt-3 pb-20 flex flex-col gap-3 overflow-y-auto animate-pop">
       <div class="grid grid-cols-2 gap-2">
         <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-800">
           <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">総登録単語数</div>
