@@ -1224,58 +1224,117 @@
     }
 
     /**
-     * 効果音生成（Web Audio API：外部音声ファイル不要で即座に鳴る）
+     * 効果音生成（Web Audio API：iOS Safari ロック解除＋確定済み正解音・不正解音F）
      */
     let sharedAudioCtx = null;
+
+    function getUnlockedAudioContext() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return null;
+
+      if (!sharedAudioCtx) {
+        sharedAudioCtx = new AudioContextClass();
+      }
+      if (sharedAudioCtx.state === 'suspended') {
+        sharedAudioCtx.resume();
+      }
+      try {
+        const buffer = sharedAudioCtx.createBuffer(1, 1, 22050);
+        const source = sharedAudioCtx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(sharedAudioCtx.destination);
+        source.start(0);
+      } catch (e) {}
+
+      return sharedAudioCtx;
+    }
+
+    function playChimeNote(ctx, freq, startTime, duration, volume = 0.28, harmonicRatio = 0.25) {
+      const oscMain = ctx.createOscillator();
+      const gainMain = ctx.createGain();
+      oscMain.type = 'sine';
+      oscMain.frequency.setValueAtTime(freq, startTime);
+
+      gainMain.gain.setValueAtTime(0.0001, startTime);
+      gainMain.gain.exponentialRampToValueAtTime(volume, startTime + 0.015);
+      gainMain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+      oscMain.connect(gainMain);
+      gainMain.connect(ctx.destination);
+      oscMain.start(startTime);
+      oscMain.stop(startTime + duration + 0.02);
+
+      if (harmonicRatio > 0) {
+        const oscHarm = ctx.createOscillator();
+        const gainHarm = ctx.createGain();
+        oscHarm.type = 'triangle';
+        oscHarm.frequency.setValueAtTime(freq * 2, startTime);
+
+        gainHarm.gain.setValueAtTime(0.0001, startTime);
+        gainHarm.gain.exponentialRampToValueAtTime(volume * harmonicRatio, startTime + 0.01);
+        gainHarm.gain.exponentialRampToValueAtTime(0.0001, startTime + duration * 0.65);
+
+        oscHarm.connect(gainHarm);
+        gainHarm.connect(ctx.destination);
+        oscHarm.start(startTime);
+        oscHarm.stop(startTime + duration * 0.7);
+      }
+    }
+
+    function playBuzzerPulse(ctx, startTime, duration, layers, filterCutoff = 620, filterQ = 1.7, peakGain = 0.29) {
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(filterCutoff, startTime);
+      filter.Q.setValueAtTime(filterQ, startTime);
+
+      const masterGain = ctx.createGain();
+      masterGain.gain.setValueAtTime(0.0001, startTime);
+      masterGain.gain.exponentialRampToValueAtTime(peakGain, startTime + 0.012);
+      masterGain.gain.setValueAtTime(peakGain * 0.92, startTime + Math.max(0.02, duration - 0.045));
+      masterGain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+      filter.connect(masterGain);
+      masterGain.connect(ctx.destination);
+
+      layers.forEach(layer => {
+        const osc = ctx.createOscillator();
+        const layerGain = ctx.createGain();
+        osc.type = layer.type || 'sawtooth';
+        osc.frequency.setValueAtTime(layer.freq, startTime);
+        layerGain.gain.setValueAtTime(layer.weight || 1.0, startTime);
+
+        osc.connect(layerGain);
+        layerGain.connect(filter);
+        osc.start(startTime);
+        osc.stop(startTime + duration + 0.02);
+      });
+    }
+
     function playQuizSound(isCorrect) {
       try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
-        if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+        const ctx = getUnlockedAudioContext();
+        if (!ctx) return;
 
-        const now = sharedAudioCtx.currentTime;
+        const now = ctx.currentTime + 0.01;
         if (isCorrect) {
-          // ピンポン♪（2音の澄んだチャイム: B5 -> G5 または E5 -> C5 / 高めのピン・ポン: G5 -> C6）
-          const notes = [783.99, 1046.50]; // G5 -> C6
-          notes.forEach((freq, idx) => {
-            const osc = sharedAudioCtx.createOscillator();
-            const gain = sharedAudioCtx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(freq, now + idx * 0.13);
-
-            gain.gain.setValueAtTime(0.001, now + idx * 0.13);
-            gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.13 + 0.015);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.13 + 0.35);
-
-            osc.connect(gain);
-            gain.connect(sharedAudioCtx.destination);
-            osc.start(now + idx * 0.13);
-            osc.stop(now + idx * 0.13 + 0.36);
-          });
+          // 決定済み正解音（correct-A）：E5 (659.25Hz) -> C5 (523.25Hz)
+          playChimeNote(ctx, 659.25, now, 0.45, 0.28, 0.28);
+          playChimeNote(ctx, 523.25, now + 0.22, 0.85, 0.30, 0.25);
         } else {
-          // ブブー！（低めのブザー2回: F2/A2系ノコギリ波＋ローパス）
-          const times = [0, 0.18];
-          times.forEach((offset) => {
-            const osc = sharedAudioCtx.createOscillator();
-            const gain = sharedAudioCtx.createGain();
-            osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(110, now + offset); // A2
-
-            gain.gain.setValueAtTime(0.001, now + offset);
-            gain.gain.exponentialRampToValueAtTime(0.18, now + offset + 0.015);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.14);
-
-            osc.connect(gain);
-            gain.connect(sharedAudioCtx.destination);
-            osc.start(now + offset);
-            osc.stop(now + offset + 0.15);
-          });
+          // 決定済み不正解音（bubu-1F）：98.00Hz + 123.47Hz タイト＆キレ重視
+          const layers = [
+            { type: 'sawtooth', freq: 98.00, weight: 0.65 },
+            { type: 'square', freq: 123.47, weight: 0.45 }
+          ];
+          playBuzzerPulse(ctx, now, 0.10, layers, 620, 1.7, 0.29);
+          playBuzzerPulse(ctx, now + 0.13, 0.28, layers, 620, 1.7, 0.31);
         }
       } catch (e) {
         console.warn('Audio playback skipped:', e);
       }
     }
+
+    document.addEventListener('touchstart', () => getUnlockedAudioContext(), { once: true, passive: true });
 
     function speakEnglishWord(text, rate = 1.0, triggerBtn = null) {
       if (!('speechSynthesis' in window) || !text) return;
@@ -1537,25 +1596,29 @@
 
         card.innerHTML = `
           <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300 whitespace-nowrap">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300 whitespace-nowrap shrink-0">
                 No.${formatWordNum(item.num)}
               </span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100/70 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 whitespace-nowrap">
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100/70 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 whitespace-nowrap shrink-0">
                 Part ${item.part}
               </span>
               <span class="font-extrabold text-sm text-slate-900 dark:text-white truncate">
                 ${escapeHtml(item.en)}
               </span>
               <button type="button" data-action="speak"
-                class="px-2 py-0.5 rounded-lg bg-amber-100/80 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 text-xs active:scale-90 transition-all whitespace-nowrap" title="発音を聞く">
+                class="px-2 py-0.5 rounded-lg bg-amber-100/80 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 text-xs active:scale-90 transition-all whitespace-nowrap shrink-0" title="発音を聞く">
                 🔊
               </button>
+            </div>
+            ${(wrong || mastered) ? `
+            <div class="mt-1 flex items-center">
               ${wrong
                 ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 whitespace-nowrap">🔥 要復習</span>`
-                : (mastered ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 whitespace-nowrap">✓ 習得</span>` : '')
+                : `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 whitespace-nowrap">✓ 習得</span>`
               }
             </div>
+            ` : ''}
             <div class="text-xs font-medium text-slate-600 dark:text-slate-300 mt-1 jp-wrap">
               ${escapeHtml(item.ja)}
             </div>
