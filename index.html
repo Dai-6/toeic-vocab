@@ -77,6 +77,9 @@
       background: rgba(148, 163, 184, 0.4);
       border-radius: 9999px;
     }
+    /* iPhoneで画面全体が上下にずれたまま戻らなくなるのを防ぐ */
+    html, body { overscroll-behavior: none; }
+    body { position: fixed; top: 0; left: 0; right: 0; }
   </style>
 </head>
 <body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased h-[100dvh] overflow-hidden flex justify-center">
@@ -1227,6 +1230,8 @@
      * 効果音生成（Web Audio API：iOS Safari ロック解除＋確定済み正解音・不正解音F）
      */
     let sharedAudioCtx = null;
+    // 読み上げを使ったあとは、iPhoneで効果音が小さいままになることがあるため、効果音の前に作り直す
+    let speechUsedSinceAudioCtx = false;
 
     function getUnlockedAudioContext() {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -1312,6 +1317,16 @@
 
     function playQuizSound(isCorrect) {
       try {
+        if ('speechSynthesis' in window) {
+          try {
+            if (window.speechSynthesis.speaking || window.speechSynthesis.pending) window.speechSynthesis.cancel();
+          } catch (e) {}
+        }
+        if (speechUsedSinceAudioCtx && sharedAudioCtx) {
+          try { sharedAudioCtx.close(); } catch (e) {}
+          sharedAudioCtx = null;
+        }
+        speechUsedSinceAudioCtx = false;
         const ctx = getUnlockedAudioContext();
         if (!ctx) return;
 
@@ -1354,6 +1369,7 @@
           triggerBtn.classList.add('speaking-active');
         }
         window.speechSynthesis.speak(utterance);
+        speechUsedSinceAudioCtx = true;
       } catch (e) {
         console.warn('Speech synthesis error:', e);
       }
@@ -1404,7 +1420,20 @@
       }
     }
 
+    // 画面のずれを元に戻す（iPhoneのホーム画面アプリ対策）
+    function resetPageOffset() {
+      if (window.scrollX !== 0 || window.scrollY !== 0) window.scrollTo(0, 0);
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+      const app = document.getElementById('app');
+      if (app) app.scrollTop = 0;
+    }
+    window.addEventListener('scroll', () => { if (window.scrollY !== 0) window.scrollTo(0, 0); }, { passive: true });
+    window.addEventListener('resize', resetPageOffset);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) resetPageOffset(); });
+
     function switchView(viewName) {
+      resetPageOffset();
       els.screenHome.classList.add('hidden');
       els.screenSearch.classList.add('hidden');
       els.screenStats.classList.add('hidden');
@@ -1868,6 +1897,8 @@
     }
 
     function renderQuestion() {
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      resetPageOffset();
       state.answered = false;
       const current = state.quizQueue[state.currentIndex];
       const total = state.quizQueue.length;
@@ -1931,6 +1962,8 @@
     }
 
     function handleAnswer(selectedBtn, isCorrect) {
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      resetPageOffset();
       if (state.answered) return;
       state.answered = true;
 
