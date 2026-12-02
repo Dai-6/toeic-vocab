@@ -518,7 +518,7 @@
 
         <div class="flex-1 overflow-y-auto space-y-2.5 px-0.5">
           <div id="panel-camera" class="space-y-2.5">
-            <div class="p-3 rounded-2xl border-2 border-dashed border-amber-400/70 bg-amber-50/40 dark:bg-amber-950/20 text-center space-y-2">
+            <div class="p-3 rounded-2xl border-2 border-dashed border-amber-400/70 bg-amber-50/40 dark:bg-amber-950/20 text-left space-y-2">
               <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed jp-wrap">
                 画像を自動リサイズ＆白黒コントラスト補正してから高速OCR読み取りします。
               </p>
@@ -1223,6 +1223,60 @@
       return pool[0];
     }
 
+    /**
+     * 効果音生成（Web Audio API：外部音声ファイル不要で即座に鳴る）
+     */
+    let sharedAudioCtx = null;
+    function playQuizSound(isCorrect) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+        if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+
+        const now = sharedAudioCtx.currentTime;
+        if (isCorrect) {
+          // ピンポン♪（2音の澄んだチャイム: B5 -> G5 または E5 -> C5 / 高めのピン・ポン: G5 -> C6）
+          const notes = [783.99, 1046.50]; // G5 -> C6
+          notes.forEach((freq, idx) => {
+            const osc = sharedAudioCtx.createOscillator();
+            const gain = sharedAudioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.13);
+
+            gain.gain.setValueAtTime(0.001, now + idx * 0.13);
+            gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.13 + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.13 + 0.35);
+
+            osc.connect(gain);
+            gain.connect(sharedAudioCtx.destination);
+            osc.start(now + idx * 0.13);
+            osc.stop(now + idx * 0.13 + 0.36);
+          });
+        } else {
+          // ブブー！（低めのブザー2回: F2/A2系ノコギリ波＋ローパス）
+          const times = [0, 0.18];
+          times.forEach((offset) => {
+            const osc = sharedAudioCtx.createOscillator();
+            const gain = sharedAudioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(110, now + offset); // A2
+
+            gain.gain.setValueAtTime(0.001, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.18, now + offset + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.14);
+
+            osc.connect(gain);
+            gain.connect(sharedAudioCtx.destination);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.15);
+          });
+        }
+      } catch (e) {
+        console.warn('Audio playback skipped:', e);
+      }
+    }
+
     function speakEnglishWord(text, rate = 1.0, triggerBtn = null) {
       if (!('speechSynthesis' in window) || !text) return;
       try {
@@ -1822,6 +1876,8 @@
       const st = getWordStats(current.id);
       const wasWrong = st.isWrong;
       st.lastStudied = new Date().toISOString();
+
+      playQuizSound(isCorrect);
 
       if (isCorrect) {
         state.score++;
